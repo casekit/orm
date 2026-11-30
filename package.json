@@ -2,15 +2,15 @@
     "name": "@casekit/orm-root",
     "private": true,
     "devDependencies": {
-        "@trivago/prettier-plugin-sort-imports": "^6.0.2",
-        "@types/node": "^26.6.6",
+        "@trivago/prettier-plugin-sort-imports": "^6.0.3",
+        "@types/node": "^26.6.11",
         "dotenv": "^18.0.10",
         "eslint": "^10.15.0",
         "syncpack": "^15.3.4",
         "turbo": "^2.11.13",
         "typescript": "^7.0.2",
         "vite-tsconfig-paths": "^6.1.1",
-        "vitest": "^5.1.1"
+        "vitest": "^5.1.2"
     },
     "packageManager": "pnpm@9.1.0",
     "scripts": {

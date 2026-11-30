@@ -21,11 +21,11 @@
         "@casekit/unindent": "^1.0.5",
         "@eslint/js": "^10.0.1",
         "@faker-js/faker": "^10.6.0",
-        "@trivago/prettier-plugin-sort-imports": "^6.0.2",
-        "@types/node": "^26.6.6",
+        "@trivago/prettier-plugin-sort-imports": "^6.0.3",
+        "@types/node": "^26.6.11",
         "@types/object-hash": "^3.0.6",
         "@types/pg": "^8.23.1",
-        "@vitest/coverage-v8": "^5.1.1",
+        "@vitest/coverage-v8": "^5.1.2",
         "dotenv": "^18.0.10",
         "prettier": "^3.10.1",
         "prettier-plugin-svelte": "^4.2.0",
@@ -33,7 +33,7 @@
         "typescript": "^7.0.2",
         "typescript-eslint": "^8.74.0",
         "vite-tsconfig-paths": "^6.1.1",
-        "vitest": "^5.1.1"
+        "vitest": "^5.1.2"
     },
     "exports": {
         ".": "./build/index.js"
