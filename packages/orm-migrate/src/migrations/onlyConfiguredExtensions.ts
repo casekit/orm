@@ -13,14 +13,12 @@ export const onlyConfiguredExtensions = (
     current: SchemaSnapshot,
     desired: SchemaSnapshot,
 ): SchemaSnapshot => {
-    const configured = new Set(
-        desired.extensions.map((e) => `${e.schema}.${e.name}`),
-    );
+    // By name only: an extension lives in one schema per database, which
+    // need not be the one the config names (or any of the models' schemas).
+    const configured = new Set(desired.extensions.map((e) => e.name));
 
     return {
         ...current,
-        extensions: current.extensions.filter((e) =>
-            configured.has(`${e.schema}.${e.name}`),
-        ),
+        extensions: current.extensions.filter((e) => configured.has(e.name)),
     };
 };

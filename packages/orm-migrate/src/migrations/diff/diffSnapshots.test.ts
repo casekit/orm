@@ -104,6 +104,42 @@ describe("diffSnapshots", () => {
             });
         });
 
+        test("compares extensions by name, not schema", () => {
+            const current: SchemaSnapshot = {
+                ...emptySnapshot,
+                schemas: ["app"],
+                extensions: [{ name: "pg_trgm", schema: "public" }],
+            };
+            const desired: SchemaSnapshot = {
+                ...emptySnapshot,
+                schemas: ["app"],
+                extensions: [
+                    { name: "pg_trgm", schema: null },
+                    { name: "citext", schema: null },
+                ],
+            };
+
+            const ops = diffSnapshots(current, desired);
+            expect(ops).toEqual([
+                { type: "createExtension", name: "citext", schema: null },
+            ]);
+        });
+
+        test("doesn't move an extension installed in another schema", () => {
+            const current: SchemaSnapshot = {
+                ...emptySnapshot,
+                schemas: ["app"],
+                extensions: [{ name: "pg_trgm", schema: "public" }],
+            };
+            const desired: SchemaSnapshot = {
+                ...emptySnapshot,
+                schemas: ["app"],
+                extensions: [{ name: "pg_trgm", schema: "app" }],
+            };
+
+            expect(diffSnapshots(current, desired)).toEqual([]);
+        });
+
         test("detects removed extension", () => {
             const current: SchemaSnapshot = {
                 ...emptySnapshot,

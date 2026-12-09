@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
 import { orm } from "@casekit/orm";
+import type { ExtensionDefinition } from "@casekit/orm-schema";
 
 import { generate } from "./generate.js";
 
@@ -88,7 +89,7 @@ describe("generate only manages tables that have models", () => {
 describe("generate leaves extensions the config doesn't list alone", () => {
     const extSchema = "migrate-generate-extensions-test";
 
-    const makeExtDb = (extensions: string[]) =>
+    const makeExtDb = (extensions: ExtensionDefinition[]) =>
         orm({
             schema: extSchema,
             extensions,
@@ -98,7 +99,7 @@ describe("generate leaves extensions the config doesn't list alone", () => {
         });
 
     const withExtDb = async <T>(
-        extensions: string[],
+        extensions: ExtensionDefinition[],
         fn: (db: ReturnType<typeof makeExtDb>) => Promise<T>,
     ) => {
         const conn = makeExtDb(extensions);
@@ -123,6 +124,7 @@ describe("generate leaves extensions the config doesn't list alone", () => {
     afterEach(async () => {
         await withExtDb([], async (db) => {
             await db.query`DROP SCHEMA IF EXISTS "migrate-generate-extensions-test" CASCADE;`;
+            await db.query`DROP EXTENSION IF EXISTS seg;`;
         });
     });
 
@@ -136,5 +138,28 @@ describe("generate leaves extensions the config doesn't list alone", () => {
             `CREATE EXTENSION IF NOT EXISTS "hstore"`,
         );
         expect(result?.sql).not.toContain(`"isn"`);
+    });
+
+    test("finds a listed extension installed outside the models' schemas", async () => {
+        await withExtDb([], async (db) => {
+            await db.query`CREATE EXTENSION seg SCHEMA public;`;
+        });
+        expect(await withExtDb(["seg"], generate)).toBeNull();
+        expect(
+            await withExtDb([{ name: "seg", schema: extSchema }], generate),
+        ).toBeNull();
+    });
+
+    test("creates an extension without a schema unless one is given", async () => {
+        const result = await withExtDb(
+            ["hstore", { name: "seg", schema: extSchema }],
+            generate,
+        );
+        expect(result?.sql).toContain(
+            `CREATE EXTENSION IF NOT EXISTS "hstore";`,
+        );
+        expect(result?.sql).toContain(
+            `CREATE EXTENSION IF NOT EXISTS "seg" SCHEMA "${extSchema}";`,
+        );
     });
 });

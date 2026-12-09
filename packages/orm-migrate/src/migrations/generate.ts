@@ -34,7 +34,9 @@ export const generate = async (db: Orm): Promise<GenerateResult | null> => {
     ];
     const [tables, extensions] = await Promise.all([
         pull(db, schemas),
-        db.query(getExtensions(schemas)),
+        // Extensions from every schema: one the config lists may be
+        // installed outside the models' schemas (usually in public).
+        db.query(getExtensions()),
     ]);
     const currentSnapshot = onlyConfiguredExtensions(
         onlyModelledTables(

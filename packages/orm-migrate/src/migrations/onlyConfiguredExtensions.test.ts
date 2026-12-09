@@ -18,15 +18,20 @@ describe("onlyConfiguredExtensions", () => {
         expect(result.extensions).toEqual([{ name: "pg_trgm", schema: "app" }]);
     });
 
-    test("matches by schema as well as name", () => {
+    test("matches by name only, whatever schema the extension is in", () => {
         const result = onlyConfiguredExtensions(
             {
                 ...snapshot([]),
-                extensions: [{ name: "pg_trgm", schema: "public" }],
+                extensions: [
+                    { name: "pg_trgm", schema: "public" },
+                    { name: "citext", schema: "public" },
+                ],
             },
             snapshot(["pg_trgm"]),
         );
-        expect(result.extensions).toEqual([]);
+        expect(result.extensions).toEqual([
+            { name: "pg_trgm", schema: "public" },
+        ]);
     });
 
     test("leaves the rest of the snapshot as it is", () => {
