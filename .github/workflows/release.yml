@@ -1,0 +1,112 @@
+name: Release
+env:
+    DO_NOT_TRACK: 1
+
+# Every merge to main that changes a package publishes one release.
+#
+# All public packages share a single version, 0.N.0, where N is one more than
+# the last release's. The number comes from the latest `v0.N.0` git tag, so
+# the versions committed in package.json stay at 0.0.0 and nothing is pushed
+# back to main. Release notes are generated from the merged PRs' titles.
+#
+# PR builds never run this workflow, so they can never publish.
+on:
+    push:
+        branches: [main]
+        paths: ["packages/**"]
+    # Re-run a failed release, or release a change outside packages/.
+    workflow_dispatch:
+
+# Every permission is granted per job below.
+permissions: {}
+
+# Two merges in quick succession must release one after the other, so the
+# second sees the first one's tag.
+concurrency:
+    group: ${{ github.workflow }}
+    cancel-in-progress: false
+
+jobs:
+    release:
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write # push the tag and create the GitHub release
+            # npm trusted publishing: npm exchanges the job's OIDC token for a
+            # short-lived publish token, so there's no NPM_TOKEN secret. The
+            # trusted publisher configured on npmjs.com must name this file.
+            id-token: write
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  fetch-depth: 0 # the tags give the next version number
+
+            - name: Install pnpm
+              uses: pnpm/action-setup@v6
+              with:
+                  run_install: false
+
+            # No dependency cache: a poisoned cache would run in the job that
+            # can publish.
+            - name: Setup Node.js
+              uses: actions/setup-node@v7
+              with:
+                  node-version-file: ".tool-versions"
+                  package-manager-cache: false
+
+            # pnpm 9 hands the upload to the npm CLI, and npm only does
+            # trusted publishing from 11.5.1. Fail early with a clear message
+            # rather than an ENEEDAUTH.
+            - name: Check npm supports trusted publishing
+              run: |
+                  node -e '
+                    const [maj, min, pat] = process.argv[1].split(".").map(Number);
+                    if (maj < 11 || (maj === 11 && (min < 5 || (min === 5 && pat < 1)))) {
+                      console.error(`npm ${process.argv[1]} is too old for trusted publishing (needs >= 11.5.1)`);
+                      process.exit(1);
+                    }
+                  ' "$(npm --version)"
+
+            - name: Install dependencies
+              run: pnpm install --frozen-lockfile
+
+            - name: Work out the version
+              id: version
+              run: |
+                  # `|| true`: the step runs under `set -eo pipefail`, and grep fails
+                  # when there's no tag yet.
+                  previous=$(git tag --list 'v0.*.0' | { grep -E '^v0\.[0-9]+\.0$' || true; } | sort -V | tail -n 1)
+                  if [ -n "$previous" ]; then
+                    n=$(echo "$previous" | cut -d. -f2)
+                  else
+                    n=0
+                  fi
+                  version="0.$((n + 1)).0"
+                  echo "previous=$previous" >> "$GITHUB_OUTPUT"
+                  echo "version=$version" >> "$GITHUB_OUTPUT"
+                  echo "Releasing $version (previous: ${previous:-none})"
+
+            # Only in the job's checkout. pnpm turns each `workspace:*`
+            # dependency into this same version when it publishes.
+            - name: Set the version on every package
+              env:
+                  VERSION: ${{ steps.version.outputs.version }}
+              run: pnpm -r exec npm pkg set "version=$VERSION"
+
+            - name: Build
+              run: pnpm turbo build --filter=./packages/*
+
+            # Publishes every public package whose version isn't on npm yet,
+            # so re-running after a partial failure finishes the job.
+            # --no-git-checks: the version change above leaves the tree dirty.
+            - name: Publish to npm
+              run: pnpm -r publish --access public --no-git-checks
+
+            - name: Tag and create the GitHub release
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  VERSION: ${{ steps.version.outputs.version }}
+                  PREVIOUS: ${{ steps.version.outputs.previous }}
+              run: |
+                  git tag "v$VERSION" "$GITHUB_SHA"
+                  git push origin "v$VERSION"
+                  gh release create "v$VERSION" --verify-tag --title "v$VERSION" --generate-notes ${PREVIOUS:+--notes-start-tag "$PREVIOUS"}

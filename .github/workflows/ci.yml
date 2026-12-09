@@ -10,15 +10,29 @@ on:
     # Only for dependabot.yml: a merge made with its GITHUB_TOKEN triggers no
     # push event, so it runs CI on main itself.
     workflow_dispatch: {}
+    # The paths are everything in the pnpm workspace: a change to docs' or
+    # the root's package.json can break the frozen install for every
+    # package, and without CI a Dependabot PR has only CodeQL's check, which
+    # dependabot.yml's "status:success" search counts as passing (#406).
     push:
         branches: [main]
         paths:
             - "packages/**"
+            - "configs/**"
+            - "docs/**"
+            - "package.json"
+            - "pnpm-lock.yaml"
+            - "pnpm-workspace.yaml"
             - ".github/workflows/ci.yml"
     pull_request:
         branches: [main]
         paths:
             - "packages/**"
+            - "configs/**"
+            - "docs/**"
+            - "package.json"
+            - "pnpm-lock.yaml"
+            - "pnpm-workspace.yaml"
             - ".github/workflows/ci.yml"
 
 jobs:
