@@ -25,7 +25,6 @@ const ALIASES: Record<string, string> = {
     time: "time without time zone",
     varchar: "character varying",
     char: "character",
-    bpchar: "character",
     varbit: "bit varying",
     serial4: "serial",
     serial2: "smallserial",
@@ -61,6 +60,13 @@ export const canonicalType = (type: string): string => {
         return canonicalType(element) + "[]".repeat(dimensions);
     }
 
+    // float(p) picks a type by precision and keeps no modifier: 1–24 is
+    // real, 25–53 is double precision.
+    const float = /^float\s*\(\s*(\d+)\s*\)$/.exec(normalised);
+    if (float) {
+        return Number(float[1]) <= 24 ? "real" : "double precision";
+    }
+
     // Type modifiers: varchar(50), numeric(10, 2), timestamp(3) with time
     // zone. Only used for comparison, so the modifier goes at the end.
     const modified = /^([a-z0-9_ ]+?)\s*\(\s*([^)]*?)\s*\)(.*)$/.exec(
@@ -71,10 +77,12 @@ export const canonicalType = (type: string): string => {
             .split(",")
             .map((a) => a.trim())
             .join(",");
-        return `${alias(modified[1]! + modified[3]!)}(${args})`;
+        const name = modified[1]! + modified[3]!;
+        // bpchar(n) is character(n); bare bpchar (below) is unlimited.
+        return `${name === "bpchar" ? "character" : alias(name)}(${args})`;
     }
 
     const name = alias(normalised);
-    // A bare char is char(1), which is how a pulled column reports it.
+    // A bare char is char(1). Bare bpchar has no limit, so it stays bpchar.
     return name === "character" ? "character(1)" : name;
 };

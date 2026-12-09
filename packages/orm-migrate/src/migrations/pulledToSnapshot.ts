@@ -136,5 +136,10 @@ const columnType = (col: {
         }
     }
 
+    // An unsized bpchar column has no length limit, unlike a bare `char`,
+    // which means char(1). information_schema calls both "character", so
+    // keep the distinction here.
+    if (base === "character") return "bpchar";
+
     return base;
 };

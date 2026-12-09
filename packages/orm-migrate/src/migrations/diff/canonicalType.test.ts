@@ -44,6 +44,21 @@ describe("canonicalType", () => {
         );
     });
 
+    test("bare bpchar is unlimited, so it isn't char(1)", () => {
+        expect(canonicalType("bpchar")).not.toBe(canonicalType("char(1)"));
+        expect(canonicalType("bpchar")).toBe(canonicalType("BPCHAR"));
+        expect(canonicalType("bpchar(5)")).toBe(canonicalType("char(5)"));
+    });
+
+    test("float(p) is real up to 24 bits of precision, double precision above", () => {
+        expect(canonicalType("float(1)")).toBe(canonicalType("real"));
+        expect(canonicalType("float(24)")).toBe(canonicalType("real"));
+        expect(canonicalType("float(25)")).toBe(
+            canonicalType("double precision"),
+        );
+        expect(canonicalType("FLOAT (53)")).toBe(canonicalType("float8"));
+    });
+
     test("a bare char is char(1)", () => {
         expect(canonicalType("char")).toBe(canonicalType("char(1)"));
         expect(canonicalType("character")).toBe(canonicalType("bpchar(1)"));
