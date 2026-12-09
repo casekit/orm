@@ -1,79 +1,86 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
-import { Config, orm } from "@casekit/orm";
+import { orm } from "@casekit/orm";
 
 import { generate } from "./generate.js";
 
-const schema = "migrate-generate-unmanaged-test";
+const schema = "migrate-generate-modelled-test";
 
-const models = {
-    profile: {
-        fields: {
-            id: { type: "text", primaryKey: true },
-            userId: { column: "user_id", type: "text" },
+const makeDb = () =>
+    orm({
+        schema,
+        models: {
+            team: { fields: { id: { type: "text", primaryKey: true } } },
+            profile: {
+                fields: {
+                    id: { type: "text", primaryKey: true },
+                    userId: { column: "user_id", type: "text" },
+                    teamId: {
+                        column: "team_id",
+                        type: "text",
+                        references: { model: "team", field: "id" },
+                    },
+                },
+            },
         },
-    },
-} as const;
+    });
 
-const withDb = async <T>(
-    config: Omit<Config, "models">,
-    fn: (db: ReturnType<typeof orm>) => Promise<T>,
-): Promise<T> => {
-    const db = orm({ schema, models, ...config });
-    await db.connect();
+const withDb = async <T>(fn: (db: ReturnType<typeof makeDb>) => Promise<T>) => {
+    const conn = makeDb();
+    await conn.connect();
     try {
-        return await fn(db);
+        return await fn(conn);
     } finally {
-        await db.close();
+        await conn.close();
     }
 };
 
-describe("generate with unmanaged tables", () => {
+describe("generate only manages tables that have models", () => {
     beforeEach(async () => {
-        await withDb({}, async (db) => {
-            await db.query`DROP SCHEMA IF EXISTS "migrate-generate-unmanaged-test" CASCADE;`;
-            await db.query`CREATE SCHEMA "migrate-generate-unmanaged-test";`;
-            // Tables owned by something else (say, an auth library), plus a
-            // model table with a hand-written foreign key to one of them.
+        await withDb(async (db) => {
+            await db.query`DROP SCHEMA IF EXISTS "migrate-generate-modelled-test" CASCADE;`;
+            await db.query`CREATE SCHEMA "migrate-generate-modelled-test";`;
+            // "user" and "session" have no models (owned by another tool, or
+            // their models were deleted). "profile" has a model plus a
+            // hand-written foreign key to "user", which no model can declare.
             await db.query`
-                CREATE TABLE "migrate-generate-unmanaged-test"."user" (id text PRIMARY KEY);
-                CREATE TABLE "migrate-generate-unmanaged-test"."session" (
+                CREATE TABLE "migrate-generate-modelled-test"."user" (id text PRIMARY KEY);
+                CREATE TABLE "migrate-generate-modelled-test"."session" (
                     id text PRIMARY KEY,
-                    user_id text NOT NULL REFERENCES "migrate-generate-unmanaged-test"."user" (id)
+                    user_id text NOT NULL REFERENCES "migrate-generate-modelled-test"."user" (id)
                 );
-                CREATE TABLE "migrate-generate-unmanaged-test"."profile" (
+                CREATE TABLE "migrate-generate-modelled-test"."team" (id text PRIMARY KEY);
+                CREATE TABLE "migrate-generate-modelled-test"."profile" (
                     id text PRIMARY KEY,
                     user_id text NOT NULL
-                        CONSTRAINT profile_user_fk REFERENCES "migrate-generate-unmanaged-test"."user" (id)
+                        CONSTRAINT profile_user_fk REFERENCES "migrate-generate-modelled-test"."user" (id),
+                    team_id text NOT NULL
                 );
             `;
         });
     });
 
     afterEach(async () => {
-        await withDb({}, async (db) => {
-            await db.query`DROP SCHEMA IF EXISTS "migrate-generate-unmanaged-test" CASCADE;`;
+        await withDb(async (db) => {
+            await db.query`DROP SCHEMA IF EXISTS "migrate-generate-modelled-test" CASCADE;`;
         });
     });
 
-    test("without unmanaged, generate drops the other tables and the foreign key", async () => {
-        const result = await withDb({}, generate);
+    test("leaves tables without models, and foreign keys to them, alone", async () => {
+        const result = await withDb(generate);
 
-        expect(result?.sql).toContain(
-            `DROP TABLE IF EXISTS "${schema}"."user"`,
-        );
-        expect(result?.sql).toContain(
-            `DROP TABLE IF EXISTS "${schema}"."session"`,
-        );
-        expect(result?.sql).toContain(`DROP CONSTRAINT "profile_user_fk"`);
+        expect(result?.sql).not.toContain(`"${schema}"."user"`);
+        expect(result?.sql).not.toContain(`"${schema}"."session"`);
+        expect(result?.sql).not.toContain("profile_user_fk");
     });
 
-    test("with them listed as unmanaged, generate leaves them alone", async () => {
-        const result = await withDb(
-            { unmanaged: ["user", "session"] },
-            generate,
-        );
+    test("still manages the modelled tables", async () => {
+        const result = await withDb(generate);
 
-        expect(result).toBeNull();
+        // the profile → team foreign key is in the config but not the
+        // database, so it's the one change to make
+        expect(result?.operations.map((op) => op.type)).toEqual([
+            "addForeignKey",
+        ]);
     });
 });

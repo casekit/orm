@@ -1,7 +1,6 @@
 import { orderBy } from "es-toolkit";
 
 import { Orm } from "@casekit/orm";
-import { isUnmanaged } from "@casekit/orm-config";
 
 import { MIGRATIONS_TABLE } from "./migrations/tracking.js";
 import { type Column, getColumns } from "./pull/getColumns.js";
@@ -83,19 +82,6 @@ export const pull = async (db: Orm, schemas: string[]): Promise<Table[]> => {
     // Without this, any config with a model in "public" would generate a
     // migration that drops the record of which migrations have been applied.
     tablesMap.delete(`${MIGRATIONS_TABLE.schema}.${MIGRATIONS_TABLE.name}`);
-
-    // Tables the config says to leave alone are invisible to the diff, and
-    // so are foreign keys pointing at them: models can't declare those, so
-    // they'd otherwise be dropped as unknown.
-    for (const table of tablesMap.values()) {
-        if (isUnmanaged(db.config, table.schema, table.name)) {
-            tablesMap.delete(`${table.schema}.${table.name}`);
-        } else {
-            table.foreignKeys = table.foreignKeys.filter(
-                (fk) => !isUnmanaged(db.config, fk.schemaTo, fk.tableTo),
-            );
-        }
-    }
 
     return orderBy(
         Array.from(tablesMap.values()),

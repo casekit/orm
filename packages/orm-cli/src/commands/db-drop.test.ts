@@ -17,13 +17,17 @@ describe("db drop", () => {
         await db.end();
     });
 
-    // TODO: does this actually test anything?
-    test("drops the schema(s) for the models defined in the config", async () => {
+    test("drops the tables for the models defined in the config", async () => {
         await yargs().command(dbPush).parseAsync("push");
-        await yargs().command(dbDrop).parseAsync("drop");
-        const result = await db.query(
-            "SELECT schema_name FROM information_schema.schemata WHERE schema_name = 'orm_cli_test';",
+        await db.query(
+            "CREATE TABLE orm_cli_test.not_a_model (id integer PRIMARY KEY)",
         );
-        expect(result.rows.length).toBe(0);
+
+        await yargs().command(dbDrop).parseAsync("drop");
+
+        const result = await db.query(
+            "SELECT table_name FROM information_schema.tables WHERE table_schema = 'orm_cli_test'",
+        );
+        expect(result.rows.map((r) => r.table_name)).toEqual(["not_a_model"]);
     });
 });

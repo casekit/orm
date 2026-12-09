@@ -1,4 +1,3 @@
-import { NormalizedConfig } from "./types/NormalizedConfig.js";
 import { NormalizedFieldDefinition } from "./types/NormalizedFieldDefinition.js";
 import { NormalizedModelDefinition } from "./types/NormalizedModelDefinition.js";
 import { NormalizedRelationDefinition } from "./types/NormalizedRelationDefinition.js";
@@ -37,13 +36,3 @@ export const getField = (
     }
     return field;
 };
-
-/**
- * Is this table one that casekit has been told to leave alone?
- */
-export const isUnmanaged = (
-    config: Pick<NormalizedConfig, "unmanaged">,
-    schema: string,
-    table: string,
-): boolean =>
-    config.unmanaged.some((t) => t.schema === schema && t.table === table);

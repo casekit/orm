@@ -10,7 +10,6 @@ describe("drop", () => {
         models: {
             profile: { fields: { id: { type: "text", primaryKey: true } } },
         },
-        unmanaged: ["user"],
     });
 
     beforeAll(async () => {
@@ -22,15 +21,7 @@ describe("drop", () => {
         await db.close();
     });
 
-    const tables = async (schema: string) =>
-        (
-            await db.query<{ name: string }>`
-                SELECT table_name AS name FROM information_schema.tables
-                WHERE table_schema = ${schema} ORDER BY table_name
-            `
-        ).map((r) => r.name);
-
-    test("drops the models' tables but keeps unmanaged ones", async () => {
+    test("drops the models' tables and leaves everything else", async () => {
         await db.query`DROP SCHEMA IF EXISTS "migrate-drop-test" CASCADE;`;
         await db.query`
             CREATE SCHEMA "migrate-drop-test";
@@ -40,6 +31,10 @@ describe("drop", () => {
 
         await drop(db);
 
-        expect(await tables("migrate-drop-test")).toEqual(["user"]);
+        const tables = await db.query<{ name: string }>`
+            SELECT table_name AS name FROM information_schema.tables
+            WHERE table_schema = 'migrate-drop-test'
+        `;
+        expect(tables.map((t) => t.name)).toEqual(["user"]);
     });
 });
