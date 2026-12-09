@@ -31,7 +31,14 @@ export const createOne = async (
     try {
         const result = await tx.query(statement);
 
-        if (!result.rowCount && query.onConflict?.do !== "nothing") {
+        // An upsert can legitimately touch no row: DO NOTHING skips the
+        // conflicting row, and a DO UPDATE ... WHERE that is false skips
+        // the update.
+        const mayAffectNoRows =
+            query.onConflict?.do === "nothing" ||
+            (query.onConflict?.do === "update" && !!query.onConflict.where);
+
+        if (!result.rowCount && !mayAffectNoRows) {
             throw new CreateFailedError("createOne failed to create a row", {
                 modelName,
             });

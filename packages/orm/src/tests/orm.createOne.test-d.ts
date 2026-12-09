@@ -2,6 +2,7 @@ import { DeepReadonly } from "ts-essentials";
 import { assertType, describe, expectTypeOf, test } from "vitest";
 
 import { models } from "@casekit/orm-fixtures";
+import { sql } from "@casekit/sql";
 
 import { orm } from "../orm.js";
 
@@ -70,6 +71,61 @@ describe("createOne types", () => {
                 },
             }),
         ).toEqualTypeOf<DeepReadonly<{ id: number; title: string }> | null>();
+    });
+
+    test("upsert without where returns a row", async () => {
+        expectTypeOf(
+            await db.createOne("user", {
+                values: {
+                    name: "test",
+                    email: "test@example.com",
+                    role: "user",
+                },
+                onConflict: { do: "update", target: ["id"], set: ["name"] },
+                returning: ["id"],
+            }),
+        ).toEqualTypeOf<DeepReadonly<{ id: number }>>();
+    });
+
+    test("upsert with where may return null", async () => {
+        expectTypeOf(
+            await db.createOne("user", {
+                values: {
+                    name: "test",
+                    email: "test@example.com",
+                    role: "user",
+                },
+                onConflict: {
+                    do: "update",
+                    target: ["id"],
+                    set: ({ excluded }) => ({ name: excluded.name }),
+                    where: ({ existing }) => sql`${existing.role} = 'user'`,
+                },
+                returning: ["id"],
+            }),
+        ).toEqualTypeOf<DeepReadonly<{ id: number }> | null>();
+    });
+
+    test("upsert target and set only accept the model's fields", async () => {
+        await db.createOne("user", {
+            values: { name: "test", email: "test@example.com", role: "user" },
+            // @ts-expect-error - "nope" is not a field of user
+            onConflict: { do: "update", target: ["nope"], set: ["name"] },
+        });
+        await db.createOne("user", {
+            values: { name: "test", email: "test@example.com", role: "user" },
+            // @ts-expect-error - "nope" is not a field of user
+            onConflict: { do: "update", target: ["id"], set: ["nope"] },
+        });
+        await db.createOne("user", {
+            values: { name: "test", email: "test@example.com", role: "user" },
+            onConflict: {
+                do: "update",
+                target: ["id"],
+                // @ts-expect-error - role must be "user" | "admin" or SQL
+                set: { role: "superuser" },
+            },
+        });
     });
 
     test("valid create params without returning clause", async () => {

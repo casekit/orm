@@ -8,7 +8,9 @@ export type CreateOneResult<
     Q extends CreateOneParams<Models, M>,
 > =
     Q["returning"] extends NonNullable<Q["returning"]>
-        ? Q["onConflict"] extends { do: "nothing" }
+        ? Q["onConflict"] extends
+              | { do: "nothing" }
+              | { do: "update"; where: (refs: never) => unknown }
             ? { [C in Q["returning"][number]]: FieldType<Models[M], C> } | null
             : { [C in Q["returning"][number]]: FieldType<Models[M], C> }
         : number;

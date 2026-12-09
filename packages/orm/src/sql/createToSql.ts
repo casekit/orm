@@ -1,7 +1,7 @@
 import { SQLStatement, sql } from "@casekit/sql";
 
 import { CreateBuilder } from "#builders/types.js";
-import { returnedColumn, tableName } from "./util.js";
+import { returnedColumn, setClause, tableName } from "./util.js";
 
 export const createToSql = (builder: CreateBuilder): SQLStatement => {
     const { table, columns, values, onConflict, returning } = builder;
@@ -19,10 +19,26 @@ export const createToSql = (builder: CreateBuilder): SQLStatement => {
                 DEFAULT VALUES
             `;
 
-    if (onConflict?.do === "nothing") {
-        statement.append`
-            ON CONFLICT DO NOTHING
-        `;
+    if (onConflict) {
+        const target = onConflict.target
+            ? sql`(${sql.join(onConflict.target.map(sql.ident))})`
+            : sql``;
+
+        if (onConflict.do === "nothing") {
+            statement.append`
+                ON CONFLICT ${target} DO NOTHING
+            `;
+        } else {
+            statement.append`
+                ON CONFLICT ${target} DO UPDATE
+                SET ${sql.join(onConflict.set.map(setClause))}
+            `;
+            if (onConflict.where) {
+                statement.append`
+                    WHERE ${onConflict.where}
+                `;
+            }
+        }
     }
 
     if (returning.length > 0) {

@@ -267,7 +267,14 @@ type CountParams<Models, Operators, M> = {
 type CreateOneParams<Models, M> = {
     values: CreateValues<Models[M]>;
     returning?: ReturningClause<Models[M]>;
-    onConflict?: { do: "nothing" };
+    onConflict?:
+        | { do: "nothing"; target?: FieldName[] }
+        | {
+              do: "update";
+              target: FieldName[];
+              set: FieldName[] | SetValues | ((refs: ConflictRefs) => SetValues);
+              where?: (refs: ConflictRefs) => SQLStatement;
+          };
 };
 
 type CreateManyParams<Models, M> = {

@@ -93,9 +93,17 @@ export type LateralJoin = {
     }[];
 };
 
-export type ConflictAction = {
-    do: "nothing";
-};
+export type ConflictAction =
+    | {
+          do: "nothing";
+          target: string[] | null;
+      }
+    | {
+          do: "update";
+          target: string[];
+          set: [column: string, value: unknown][];
+          where: SQLStatement | null;
+      };
 
 export type ReturnedColumn = {
     name: string;

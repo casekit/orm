@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 
+import { sql } from "@casekit/sql";
 import { unindent } from "@casekit/unindent";
 
 import { createToSql } from "./createToSql.js";
@@ -49,7 +50,7 @@ describe("createToSql", () => {
             columns: ["name"],
             values: [["John"]],
             returning: [],
-            onConflict: { do: "nothing" },
+            onConflict: { do: "nothing", target: null },
         });
 
         expect(result.pretty).toBe(unindent`
@@ -60,6 +61,89 @@ describe("createToSql", () => {
             ON CONFLICT DO NOTHING
         `);
         expect(result.values).toEqual(["John"]);
+    });
+
+    test("insert with ON CONFLICT (target) DO NOTHING", () => {
+        const result = createToSql({
+            table: {
+                schema: "public",
+                name: "users",
+                alias: "u",
+                model: "user",
+            },
+            columns: ["email"],
+            values: [["a@example.com"]],
+            returning: [],
+            onConflict: { do: "nothing", target: ["email"] },
+        });
+
+        expect(result.pretty).toBe(unindent`
+            INSERT INTO
+                "public"."users" AS "u" ("email")
+            VALUES
+                ($1)
+            ON CONFLICT ("email") DO NOTHING
+        `);
+    });
+
+    test("insert with ON CONFLICT DO UPDATE", () => {
+        const result = createToSql({
+            table: {
+                schema: "public",
+                name: "users",
+                alias: "u",
+                model: "user",
+            },
+            columns: ["id", "email", "name"],
+            values: [[1, "a@example.com", "Ann"]],
+            returning: [{ name: "id", alias: "u_0", path: ["id"] }],
+            onConflict: {
+                do: "update",
+                target: ["id"],
+                set: [
+                    ["email", sql`excluded."email"`],
+                    ["name", "Annie"],
+                ],
+                where: null,
+            },
+        });
+
+        expect(result.pretty).toBe(unindent`
+            INSERT INTO
+                "public"."users" AS "u" ("id", "email", "name")
+            VALUES
+                ($1, $2, $3)
+            ON CONFLICT ("id") DO UPDATE
+            SET
+                "email" = excluded."email",
+                "name" = $4
+            RETURNING
+                "id" AS "u_0"
+        `);
+        expect(result.values).toEqual([1, "a@example.com", "Ann", "Annie"]);
+    });
+
+    test("insert with ON CONFLICT DO UPDATE ... WHERE", () => {
+        const result = createToSql({
+            table: {
+                schema: "public",
+                name: "users",
+                alias: "u",
+                model: "user",
+            },
+            columns: ["id", "name"],
+            values: [[1, "Ann"]],
+            returning: [],
+            onConflict: {
+                do: "update",
+                target: ["id"],
+                set: [["name", sql`excluded."name"`]],
+                where: sql`"u"."source" <> ${"manual"}`,
+            },
+        });
+
+        expect(result.text).toMatch(/WHERE\s+"u"\."source" <> \$3\s*$/);
+        expect(result.values).toEqual([1, "Ann", "manual"]);
     });
 
     test("insert with RETURNING clause", () => {
@@ -185,7 +269,7 @@ describe("createToSql", () => {
                 { name: "id", alias: "u_0", path: ["id"] },
                 { name: "created_at", alias: "u_1", path: ["created_at"] },
             ],
-            onConflict: { do: "nothing" },
+            onConflict: { do: "nothing", target: null },
         });
 
         expect(result.pretty).toBe(unindent`

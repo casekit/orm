@@ -29,6 +29,11 @@ export type { FindParams } from "./types/FindParams.js";
 export type { FindResult } from "./types/FindResult.js";
 export type { IncludeClause } from "./types/IncludeClause.js";
 export type { Middleware } from "./types/Middleware.js";
+export type {
+    ConflictRefs,
+    OnConflictClause,
+    UpsertSetValues,
+} from "./types/OnConflictClause.js";
 export type { OrderByClause } from "./types/OrderByClause.js";
 export type { SelectClause } from "./types/SelectClause.js";
 export type { DefaultOperators, WhereClause } from "./types/WhereClause.js";
