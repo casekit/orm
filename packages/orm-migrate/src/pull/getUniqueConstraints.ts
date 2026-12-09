@@ -13,38 +13,48 @@ export const UniqueConstraintSchema = z.object({
 
 export type UniqueConstraint = z.infer<typeof UniqueConstraintSchema>;
 
+/**
+ * Unique indexes in the given schemas, excluding those that back a primary
+ * key or exclusion constraint.
+ *
+ * Built on pg_index rather than the pg_indexes view: the view calls
+ * pg_get_indexdef() for every index in the database before the schema
+ * filter applies, so an index dropped concurrently anywhere else (another
+ * migration, another test) failed the whole query with "could not open
+ * relation with OID …". Here the catalogs are filtered by schema first, and
+ * pg_get_indexdef() only runs on the rows returned.
+ */
 export const getUniqueConstraints = (schemas: string[]) =>
     sql(UniqueConstraintSchema)`
         SELECT
-            i.schemaname AS "schema",
-            i.tablename AS "table",
-            i.indexname AS "name",
-            array_agg(a.attname::text ORDER BY k.n) AS "columns",
-            i.indexdef AS "definition",
+            ns.nspname AS "schema",
+            tbl.relname AS "table",
+            idx.relname AS "name",
+            ARRAY(
+                SELECT a.attname::text
+                FROM unnest(ix.indkey) WITH ORDINALITY AS k(attnum, n)
+                JOIN pg_attribute a ON a.attrelid = ix.indrelid
+                    AND a.attnum = k.attnum
+                ORDER BY k.n
+            ) AS "columns",
+            pg_get_indexdef(ix.indexrelid) AS "definition",
             COALESCE(ix.indnullsnotdistinct, false) AS "nullsNotDistinct"
         FROM
-            pg_indexes i
-            LEFT JOIN pg_constraint c ON i.indexname = c.conname
-                AND c.contype IN ('p', 'x')
-            JOIN pg_class cl ON cl.relname = i.indexname
-            JOIN pg_namespace ns ON ns.oid = cl.relnamespace
-                AND ns.nspname = i.schemaname
-            JOIN pg_index ix ON ix.indexrelid = cl.oid
-            CROSS JOIN LATERAL unnest(ix.indkey) WITH ORDINALITY AS k(attnum, n)
-            JOIN pg_attribute a ON a.attrelid = ix.indrelid
-                AND a.attnum = k.attnum
+            pg_index ix
+            JOIN pg_class idx ON idx.oid = ix.indexrelid
+            JOIN pg_class tbl ON tbl.oid = ix.indrelid
+            JOIN pg_namespace ns ON ns.oid = idx.relnamespace
         WHERE
-            i.schemaname IN (${schemas})
-            AND c.conname IS NULL
-            AND i.indexdef LIKE 'CREATE UNIQUE INDEX%'
-        GROUP BY
-            i.schemaname,
-            i.tablename,
-            i.indexname,
-            i.indexdef,
-            ix.indnullsnotdistinct
+            ns.nspname IN (${schemas})
+            AND ix.indisunique
+            AND NOT EXISTS (
+                SELECT 1
+                FROM pg_constraint c
+                WHERE c.conindid = ix.indexrelid
+                    AND c.contype IN ('p', 'x')
+            )
         ORDER BY
-            i.schemaname,
-            i.tablename,
-            i.indexname
+            ns.nspname,
+            tbl.relname,
+            idx.relname
     `;
