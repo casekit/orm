@@ -19,6 +19,7 @@ import { ConflictRefs, OnConflictClause } from "../types/OnConflictClause.js";
 import { UpdateValues } from "../types/UpdateValues.js";
 import { applySetMiddleware } from "../util/applySetMiddleware.js";
 import { applyValuesMiddleware } from "../util/applyValuesMiddleware.js";
+import { assertWritable } from "../util/assertWritable.js";
 import { buildWhere } from "./buildWhere.js";
 import { ConflictAction, CreateBuilder, Table } from "./types.js";
 
@@ -39,6 +40,7 @@ export const buildCreate = (
     );
 
     const fields = uniq(processedValues.flatMap(Object.keys));
+    assertWritable(model, fields);
 
     const table: Table = {
         schema: model.schema,
@@ -135,6 +137,7 @@ const buildConflictAction = (
         set,
     );
 
+    assertWritable(model, Object.keys(processedSet));
     const entries = Object.entries(processedSet).map(
         ([field, value]): [string, unknown] => [columnOf(field), value],
     );

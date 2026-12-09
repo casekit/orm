@@ -27,7 +27,9 @@ export const makeFactory = <Models extends ModelDefinitions>(
         );
 
         const fields = Object.entries(model.fields)
-            .filter(([_, f]) => !f.provided)
+            // Provided fields are set by middleware, and generated
+            // columns can't be written at all.
+            .filter(([_, f]) => !f.provided && !f.generated)
             .map(([name, f]) => [
                 name,
                 f.default
