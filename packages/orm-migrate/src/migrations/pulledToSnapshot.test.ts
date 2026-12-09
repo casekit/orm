@@ -158,6 +158,32 @@ describe("pulledToSnapshot", () => {
         expect(snapshot.tables[0]!.columns[0]!.type).toBe("varchar(50)");
     });
 
+    test("an unsized character column is bpchar, not char(1)", () => {
+        const tables: Table[] = [
+            {
+                schema: "app",
+                name: "items",
+                columns: [
+                    makeColumn({
+                        column: "code",
+                        type: "character",
+                        size: null,
+                    }),
+                    makeColumn({ column: "flag", type: "character", size: 1 }),
+                ],
+                primaryKey: null,
+                foreignKeys: [],
+                uniqueConstraints: [],
+            },
+        ];
+
+        const snapshot = pulledToSnapshot(tables);
+        expect(snapshot.tables[0]!.columns.map((c) => c.type)).toEqual([
+            "bpchar",
+            "char(1)",
+        ]);
+    });
+
     test("converts foreign keys with actions", () => {
         const tables: Table[] = [
             {
