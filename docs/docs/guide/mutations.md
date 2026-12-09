@@ -125,9 +125,13 @@ const rating = await db.createOne("rating", {
 });
 ```
 
-The update half runs your `set` middleware (for example, to bump an
-`updatedAt` field), as `updateOne` and `updateMany` do. `where` middleware is
-not applied.
+The update half is treated like an update. It runs your `set` middleware
+(for example, to bump an `updatedAt` field), and your `where` middleware is
+ANDed into its `WHERE`. So a soft-delete or tenant-scoping middleware stops
+an upsert from updating a row that `updateOne` couldn't see either. If the
+middleware alone excludes the conflicting row, `createOne` throws
+`CreateFailedError`, as `updateOne` throws `NotFoundError`. `createMany`
+skips such rows.
 
 With `createMany`, each conflicting row is updated. Postgres rejects a batch
 that contains two rows with the same `target` values.

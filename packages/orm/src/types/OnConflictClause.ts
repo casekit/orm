@@ -32,6 +32,8 @@ export type UpsertSetValues<Model extends ModelDefinition> = {
  *
  *   `where`, a function of `{ existing, excluded }` returning a SQL
  *   condition, skips the update when false; the row is then not returned.
+ *   Set and where middleware apply to the update, as they do for
+ *   updateOne.
  */
 export type OnConflictClause<Model extends ModelDefinition> =
     | {

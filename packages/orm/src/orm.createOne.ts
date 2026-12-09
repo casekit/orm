@@ -33,15 +33,21 @@ export const createOne = async (
 
         // An upsert can legitimately touch no row: DO NOTHING skips the
         // conflicting row, and a DO UPDATE ... WHERE that is false skips
-        // the update.
+        // the update. Only a `where` the caller wrote makes that expected
+        // (and typed as null); if where middleware alone skipped the
+        // update, fail the same way updateOne does when middleware hides
+        // the row.
         const mayAffectNoRows =
             query.onConflict?.do === "nothing" ||
             (query.onConflict?.do === "update" && !!query.onConflict.where);
 
         if (!result.rowCount && !mayAffectNoRows) {
-            throw new CreateFailedError("createOne failed to create a row", {
-                modelName,
-            });
+            throw new CreateFailedError(
+                query.onConflict?.do === "update"
+                    ? "createOne found a conflicting row but where middleware excluded it, so nothing was created or updated"
+                    : "createOne failed to create a row",
+                { modelName },
+            );
         }
 
         await tx.commit();

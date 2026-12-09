@@ -435,6 +435,67 @@ describe("createOne", () => {
             );
         });
 
+        describe("with where middleware", () => {
+            // Soft-delete style: rows with deletedAt set are invisible.
+            const softDelete = {
+                where: (_config: unknown, _model: string, where: object) => ({
+                    ...where,
+                    deletedAt: null,
+                }),
+            };
+
+            test("does not update a row the middleware hides, and says why", async () => {
+                await db.transact(
+                    async (db) => {
+                        await db.createOne("user", {
+                            values: { ...values, deletedAt: new Date() },
+                        });
+
+                        await expect(
+                            db.middleware([softDelete]).createOne("user", {
+                                values: { ...values, name: "Revived" },
+                                onConflict: {
+                                    do: "update",
+                                    target: ["id"],
+                                    set: ["name"],
+                                },
+                                returning: ["id"],
+                            }),
+                        ).rejects.toThrow(/where middleware excluded it/);
+
+                        const stored = await db.findOne("user", {
+                            select: ["name"],
+                            where: { id: 1 },
+                        });
+                        expect(stored.name).toBe("Original");
+                    },
+                    { rollback: true },
+                );
+            });
+
+            test("updates a row the middleware can see", async () => {
+                await db.transact(
+                    async (db) => {
+                        await db.createOne("user", { values });
+
+                        const user = await db
+                            .middleware([softDelete])
+                            .createOne("user", {
+                                values: { ...values, name: "Updated" },
+                                onConflict: {
+                                    do: "update",
+                                    target: ["id"],
+                                    set: ["name"],
+                                },
+                                returning: ["name"],
+                            });
+                        expect(user).toEqual({ name: "Updated" });
+                    },
+                    { rollback: true },
+                );
+            });
+        });
+
         test("returns null without throwing when the where clause skips the update", async () => {
             await db.transact(
                 async (db) => {

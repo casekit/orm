@@ -10,7 +10,7 @@ import {
     ModelDefinitions,
     ModelName,
 } from "@casekit/orm-schema";
-import { sql } from "@casekit/sql";
+import { SQLStatement, sql } from "@casekit/sql";
 
 import { CreateManyParams } from "#types/CreateManyParams.js";
 import { makeTableAlias } from "#util/makeTableAlias.js";
@@ -19,6 +19,7 @@ import { ConflictRefs, OnConflictClause } from "../types/OnConflictClause.js";
 import { UpdateValues } from "../types/UpdateValues.js";
 import { applySetMiddleware } from "../util/applySetMiddleware.js";
 import { applyValuesMiddleware } from "../util/applyValuesMiddleware.js";
+import { buildWhere } from "./buildWhere.js";
 import { ConflictAction, CreateBuilder, Table } from "./types.js";
 
 export const buildCreate = (
@@ -64,7 +65,7 @@ export const buildCreate = (
             config,
             middleware,
             model,
-            table.alias,
+            table,
             query.onConflict,
         ),
     };
@@ -74,7 +75,7 @@ const buildConflictAction = (
     config: NormalizedConfig,
     middleware: Middleware[],
     model: NormalizedModelDefinition,
-    alias: string,
+    table: Table,
     onConflict: OnConflictClause<ModelDefinition> | undefined,
 ): ConflictAction | undefined => {
     if (!onConflict) return undefined;
@@ -99,7 +100,7 @@ const buildConflictAction = (
         existing: Object.fromEntries(
             fields.map((f) => [
                 f,
-                sql`${sql.ident(alias)}.${sql.ident(columnOf(f))}`,
+                sql`${sql.ident(table.alias)}.${sql.ident(columnOf(f))}`,
             ]),
         ),
         excluded: Object.fromEntries(
@@ -140,10 +141,24 @@ const buildConflictAction = (
         );
     }
 
+    // Likewise its WHERE gets the where middleware, so that (say) a
+    // soft-delete or tenant-scoping middleware stops an upsert from
+    // updating a row that updateOne couldn't see either.
+    const conditions = [
+        onConflict.where?.(refs) ?? null,
+        buildWhere(config, middleware, table, {}),
+    ].filter((c): c is SQLStatement => c !== null);
+
     return {
         do: "update",
         target: onConflict.target.map(columnOf),
         set: entries,
-        where: onConflict.where?.(refs) ?? null,
+        where:
+            conditions.length === 0
+                ? null
+                : sql.join(
+                      conditions.map((c) => sql`(${c})`),
+                      " AND ",
+                  ),
     };
 };
