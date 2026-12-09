@@ -1,0 +1,71 @@
+name: Release
+env:
+    DO_NOT_TRACK: 1
+
+# Runs on every push to main, i.e. when a PR is merged. changesets/action
+# decides what to do:
+#   - unreleased changesets in .changeset/: open or update the
+#     "Version Packages" PR, which bumps versions and writes changelogs;
+#   - no changesets (e.g. that PR was just merged): publish every public
+#     package whose version isn't on npm yet, then tag and create GitHub
+#     releases. If everything is already published, it does nothing.
+# PR builds never run this workflow, so they can never publish.
+on:
+    push:
+        branches: [main]
+
+# Every permission is granted per job below.
+permissions: {}
+
+# Two merges in quick succession must not publish concurrently.
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: false
+
+jobs:
+    release:
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write # push the version branch, tags and GitHub releases
+            pull-requests: write # open the "Version Packages" PR
+            # npm trusted publishing: npm exchanges the job's OIDC token for a
+            # short-lived publish token, so there's no NPM_TOKEN secret. The
+            # trusted publisher configured on npmjs.com must name this file.
+            id-token: write
+        steps:
+            - uses: actions/checkout@v7
+
+            - name: Install pnpm
+              uses: pnpm/action-setup@v6
+              with:
+                  run_install: false
+
+            # No dependency cache: a poisoned cache would run in the job that
+            # can publish.
+            - name: Setup Node.js
+              uses: actions/setup-node@v7
+              with:
+                  node-version-file: ".tool-versions"
+                  package-manager-cache: false
+
+            # pnpm 9 hands the upload to the npm CLI, and npm only does
+            # trusted publishing from 11.5.1. Fail early with a clear message
+            # rather than an ENEEDAUTH after the Version Packages PR merged.
+            - name: Check npm supports trusted publishing
+              run: |
+                  node -e '
+                    const [maj, min, pat] = process.argv[1].split(".").map(Number);
+                    if (maj < 11 || (maj === 11 && (min < 5 || (min === 5 && pat < 1)))) {
+                      console.error(`npm ${process.argv[1]} is too old for trusted publishing (needs >= 11.5.1)`);
+                      process.exit(1);
+                    }
+                  ' "$(npm --version)"
+
+            - name: Install dependencies
+              run: pnpm install --frozen-lockfile
+
+            - name: Create Version Packages PR or publish to npm
+              uses: changesets/action@v1.9.0
+              with:
+                  # `pnpm release` builds the packages, then runs `changeset publish`.
+                  publish: pnpm release

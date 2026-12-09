@@ -1,0 +1,19 @@
+{
+  "mode": "pre",
+  "tag": "release-candidate",
+  "initialVersions": {
+    "@casekit/prettier-config": "0.0.1-release-candidate.5",
+    "@casekit/tsconfig": "0.0.1-release-candidate.5",
+    "@casekit/orm-docs": "0.0.1-release-candidate.5",
+    "@casekit/orm": "0.0.1-release-candidate.5",
+    "@casekit/orm-cli": "0.0.1-release-candidate.5",
+    "@casekit/orm-config": "0.0.1-release-candidate.5",
+    "@casekit/orm-fixtures": "0.0.1-release-candidate.5",
+    "@casekit/orm-migrate": "0.0.1-release-candidate.5",
+    "@casekit/orm-schema": "0.0.1-release-candidate.5",
+    "@casekit/orm-testing": "0.0.1-release-candidate.5",
+    "@casekit/sql": "0.0.1-release-candidate.5",
+    "@casekit/toolbox": "0.0.1-release-candidate.5"
+  },
+  "changesets": []
+}

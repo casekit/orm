@@ -10,6 +10,13 @@ updates:
       # pulled within days.
       cooldown:
           default-days: 3
+      # Changesets 3 needs pnpm >= 10 (we pin 9) and changesets/action v2,
+      # and CI doesn't exercise releasing, so an auto-merged major bump
+      # would only break at the next publish. Upgrade it by hand, together
+      # with changesets/action below.
+      ignore:
+          - dependency-name: "@changesets/cli"
+            update-types: ["version-update:semver-major"]
       groups:
           prod:
               dependency-type: "production"
@@ -30,6 +37,11 @@ updates:
       # pulled within days.
       cooldown:
           default-days: 3
+      # changesets/action v2 only works with Changesets 3; see the
+      # @changesets/cli ignore above.
+      ignore:
+          - dependency-name: "changesets/action"
+            update-types: ["version-update:semver-major"]
       groups:
           prod:
               dependency-type: "production"
