@@ -1,6 +1,6 @@
 {
     "name": "@casekit/orm-docs",
-    "version": "0.0.1-release-candidate.5",
+    "version": "0.0.0",
     "private": true,
     "scripts": {
         "docusaurus": "docusaurus",
