@@ -6,6 +6,7 @@ import { configToSnapshot } from "./configToSnapshot.js";
 import { diffSnapshots } from "./diff/diffSnapshots.js";
 import { operationsToSql } from "./diff/operationToSql.js";
 import type { SchemaDiffOperation } from "./diff/types.js";
+import { onlyModelledTables } from "./onlyModelledTables.js";
 import { pulledToSnapshot } from "./pulledToSnapshot.js";
 import { checkSafety } from "./safety/checkSafety.js";
 import type { SafetyWarning } from "./safety/types.js";
@@ -34,7 +35,10 @@ export const generate = async (db: Orm): Promise<GenerateResult | null> => {
         pull(db, schemas),
         db.query(getExtensions(schemas)),
     ]);
-    const currentSnapshot = pulledToSnapshot(tables, extensions);
+    const currentSnapshot = onlyModelledTables(
+        pulledToSnapshot(tables, extensions),
+        desiredSnapshot,
+    );
 
     // 3. Diff
     const operations = diffSnapshots(currentSnapshot, desiredSnapshot);

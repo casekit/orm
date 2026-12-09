@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { Orm } from "@casekit/orm";
+import { Orm, sql } from "@casekit/orm";
 
 export interface AppliedMigration {
     id: number;
@@ -17,17 +17,37 @@ const AppliedMigrationSchema = z.object({
 });
 
 /**
+ * Where applied migrations are recorded. This table belongs to the migration
+ * runner, not to any model, so schema diffing must never treat it as a table
+ * to manage (or drop).
+ */
+export const MIGRATIONS_TABLE = {
+    schema: "public",
+    name: "_orm_migrations",
+} as const;
+
+const migrationsTable = sql`${sql.ident(MIGRATIONS_TABLE.schema)}.${sql.ident(MIGRATIONS_TABLE.name)}`;
+
+/**
  * Ensure the _orm_migrations tracking table exists.
  */
 export const ensureMigrationTable = async (db: Orm): Promise<void> => {
     await db.query`
-        CREATE TABLE IF NOT EXISTS public._orm_migrations (
+        CREATE TABLE IF NOT EXISTS ${migrationsTable} (
             id serial PRIMARY KEY,
             name text NOT NULL UNIQUE,
             applied_at timestamptz NOT NULL DEFAULT now(),
             checksum text NOT NULL
         );
     `;
+};
+
+/**
+ * Drop the _orm_migrations tracking table, forgetting which migrations
+ * have been applied.
+ */
+export const dropMigrationTable = async (db: Orm): Promise<void> => {
+    await db.query`DROP TABLE IF EXISTS ${migrationsTable};`;
 };
 
 /**
@@ -42,7 +62,7 @@ export const getAppliedMigrations = async (
             name,
             applied_at AS "appliedAt",
             checksum
-        FROM public._orm_migrations
+        FROM ${migrationsTable}
         ORDER BY id
     `;
 };
@@ -56,7 +76,7 @@ export const recordMigration = async (
     checksum: string,
 ): Promise<void> => {
     await db.query`
-        INSERT INTO public._orm_migrations (name, checksum)
+        INSERT INTO ${migrationsTable} (name, checksum)
         VALUES (${name}, ${checksum})
     `;
 };

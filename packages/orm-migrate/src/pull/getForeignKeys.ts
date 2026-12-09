@@ -7,6 +7,7 @@ export const ForeignKeySchema = z.object({
     constraintName: z.string(),
     tableFrom: z.string(),
     columnsFrom: z.array(z.string()),
+    schemaTo: z.string(),
     tableTo: z.string(),
     columnsTo: z.array(z.string()),
     onUpdate: z.string().nullable(),
@@ -22,6 +23,7 @@ export const getForeignKeys = (schemas: string[]) =>
             conname AS "constraintName",
             table_from AS "tableFrom",
             array_agg(columns_from::text ORDER BY ordinality) AS "columnsFrom",
+            schema_to AS "schemaTo",
             table_to AS "tableTo",
             array_agg(columns_to::text ORDER BY ordinality) AS "columnsTo",
             CASE confupdtype
@@ -46,6 +48,7 @@ export const getForeignKeys = (schemas: string[]) =>
                 cf.relname AS table_to,
                 af.attname AS columns_to,
                 n.nspname,
+                nf.nspname AS schema_to,
                 ss2.ordinality,
                 ss2.confupdtype,
                 ss2.confdeltype
@@ -55,6 +58,7 @@ export const getForeignKeys = (schemas: string[]) =>
                 pg_class c,
                 pg_class cf,
                 pg_namespace n,
+                pg_namespace nf,
                 (
                     SELECT
                         conname,
@@ -87,10 +91,12 @@ export const getForeignKeys = (schemas: string[]) =>
                     AND a.attrelid = c.oid
                     AND af.attrelid = cf.oid
                     AND c.relnamespace = n.oid
+                    AND cf.relnamespace = nf.oid
                     AND n.nspname IN (${schemas})) AS ss3
         GROUP BY
             nspname,
             conname,
+            schema_to,
             table_to,
             table_from,
             confupdtype,

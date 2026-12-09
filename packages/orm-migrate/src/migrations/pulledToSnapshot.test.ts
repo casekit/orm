@@ -171,6 +171,7 @@ describe("pulledToSnapshot", () => {
                         constraintName: "fk_posts_user",
                         tableFrom: "posts",
                         columnsFrom: ["user_id"],
+                        schemaTo: "app",
                         tableTo: "users",
                         columnsTo: ["id"],
                         onDelete: "CASCADE",
@@ -193,6 +194,37 @@ describe("pulledToSnapshot", () => {
                 onUpdate: null,
             },
         ]);
+    });
+
+    test("uses the referenced table's schema for cross-schema foreign keys", () => {
+        const tables: Table[] = [
+            {
+                schema: "app",
+                name: "profiles",
+                columns: [makeColumn({ column: "user_id", type: "text" })],
+                primaryKey: null,
+                foreignKeys: [
+                    {
+                        schema: "app",
+                        constraintName: "fk_profiles_user",
+                        tableFrom: "profiles",
+                        columnsFrom: ["user_id"],
+                        schemaTo: "public",
+                        tableTo: "user",
+                        columnsTo: ["id"],
+                        onDelete: null,
+                        onUpdate: null,
+                    },
+                ],
+                uniqueConstraints: [],
+            },
+        ];
+
+        const snapshot = pulledToSnapshot(tables);
+        expect(snapshot.tables[0]!.foreignKeys[0]).toMatchObject({
+            referencesSchema: "public",
+            referencesTable: "user",
+        });
     });
 
     test("converts unique constraints", () => {

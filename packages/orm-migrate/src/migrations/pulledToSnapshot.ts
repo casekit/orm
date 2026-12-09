@@ -51,7 +51,7 @@ export const pulledToSnapshot = (
             (fk) => ({
                 name: fk.constraintName,
                 columns: fk.columnsFrom,
-                referencesSchema: fk.schema,
+                referencesSchema: fk.schemaTo,
                 referencesTable: fk.tableTo,
                 referencesColumns: fk.columnsTo,
                 onDelete: fk.onDelete ?? null,

@@ -129,9 +129,7 @@ The migration generator analyzes operations and warns about potentially dangerou
 
 These operations may cause data loss or application errors:
 
-- **Dropping tables** — Permanent data loss
 - **Dropping columns** — Data loss and potential application errors if code still references the column
-- **Dropping schemas** — Removes all objects within the schema
 - **Unsafe type changes** — Converting between incompatible types (e.g., `text` to `integer`)
 
 ### Cautious Operations
@@ -151,6 +149,18 @@ When unsafe operations are detected, you'll be prompted to confirm:
 
 This migration contains unsafe operations. Do you want to keep it? (y/N)
 ```
+
+## Only tables with models are managed
+
+Migrations only touch tables that have a model in your config. Anything else
+in the same schemas is left alone: tables owned by another tool (such as an
+auth library), and tables whose model you've deleted. Removing a model does
+**not** generate a `DROP TABLE`; drop the table by hand in a migration when
+you're ready to lose the data.
+
+Foreign keys from your models' tables to tables without models can't be
+declared in a model, so they're left alone too. Add them by hand in a
+migration file.
 
 ## Column Renames
 

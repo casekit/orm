@@ -70,8 +70,45 @@ describe("getForeignKeys", () => {
                         constraintName: "fk_posts_user_id",
                         tableFrom: "posts",
                         columnsFrom: ["user_id"],
+                        schemaTo: "migrate-get-foreign-keys-test",
                         tableTo: "users",
                         columnsTo: ["id"],
+                    }),
+                ]);
+            },
+            { rollback: true },
+        );
+    });
+
+    test("returns the referenced table's schema for cross-schema foreign keys", async () => {
+        await db.transact(
+            async (db) => {
+                await db.query(sql`
+                    CREATE SCHEMA "migrate-get-foreign-keys-test-other";
+                `);
+                await db.query(sql`
+                    CREATE TABLE "migrate-get-foreign-keys-test-other"."users" (
+                        "id" SERIAL PRIMARY KEY
+                    );
+                `);
+                await db.query(sql`
+                    CREATE TABLE "migrate-get-foreign-keys-test"."posts" (
+                        "id" SERIAL PRIMARY KEY,
+                        "user_id" INTEGER NOT NULL,
+                        CONSTRAINT "fk_posts_user_id" FOREIGN KEY ("user_id") REFERENCES "migrate-get-foreign-keys-test-other"."users" ("id")
+                    );
+                `);
+
+                const result = await db.query(
+                    getForeignKeys(["migrate-get-foreign-keys-test"]),
+                );
+
+                expect(result).toEqual([
+                    expect.objectContaining({
+                        schema: "migrate-get-foreign-keys-test",
+                        tableFrom: "posts",
+                        schemaTo: "migrate-get-foreign-keys-test-other",
+                        tableTo: "users",
                     }),
                 ]);
             },
