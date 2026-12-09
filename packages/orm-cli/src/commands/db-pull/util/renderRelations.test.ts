@@ -26,6 +26,7 @@ describe("renderRelations", () => {
         constraintName: "test_fk",
         schema: "public",
         tableFrom: "posts",
+        schemaTo: "public",
         tableTo: "users",
         columnsFrom: ["user_id"],
         columnsTo: ["id"],
@@ -123,6 +124,7 @@ describe("renderRelations", () => {
         });
         const allForeignKeys = [
             createForeignKey({
+                schemaTo: "public",
                 tableTo: "users",
                 columnsFrom: ["author_email"],
                 columnsTo: ["email"],
@@ -142,6 +144,7 @@ describe("renderRelations", () => {
         });
         const allForeignKeys = [
             createForeignKey({
+                schemaTo: "public",
                 tableTo: "users",
                 columnsFrom: ["tenant_id", "user_id"],
                 columnsTo: ["tenant_id", "id"],
@@ -156,10 +159,12 @@ describe("renderRelations", () => {
     it("renders both N:1 and 1:N relations", () => {
         const outgoingFk = createForeignKey({
             tableFrom: "posts",
+            schemaTo: "public",
             tableTo: "users",
         });
         const incomingFk = createForeignKey({
             tableFrom: "comments",
+            schemaTo: "public",
             tableTo: "posts",
             columnsFrom: ["post_id"],
         });
@@ -199,6 +204,7 @@ describe("renderRelations", () => {
     it("handles self-referential relations", () => {
         const fk = createForeignKey({
             tableFrom: "categories",
+            schemaTo: "public",
             tableTo: "categories",
             columnsFrom: ["parent_id"],
         });
