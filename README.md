@@ -177,6 +177,12 @@ const results = await db.query(
 | `@casekit/orm-config` | Configuration normalization |
 | `@casekit/sql` | SQL template literal builder |
 
+## Versioning
+
+Every merged PR that changes a package publishes a release. All packages share one version, `0.N.0`, and N goes up by one each time. While the version starts with `0.`, any release can contain breaking changes, so pin the exact version and read the [release notes](https://github.com/casekit/orm/releases) before upgrading.
+
+The `version` fields in the repository stay at `0.0.0`. The release workflow (`.github/workflows/release.yml`) works out the next number from the latest `v0.N.0` git tag.
+
 ## Documentation
 
 Full documentation available at the [docs site](./docs).
