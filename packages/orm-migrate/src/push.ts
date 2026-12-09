@@ -18,14 +18,8 @@ export const push = async (db: Orm) => {
         await db.query(createSchemaSql(schema));
     }
     for (const extension of db.config.extensions) {
-        console.log(` - Creating extension "${extension}"`);
-        for (const schema of schemas) {
-            await db.query(createExtensionsSql(schema, extension));
-        }
-
-        if (!schemas.has("public")) {
-            await db.query(createExtensionsSql("public", extension));
-        }
+        console.log(` - Creating extension "${extension.name}"`);
+        await db.query(createExtensionsSql(extension.schema, extension.name));
     }
 
     await db.transact(async (db) => {

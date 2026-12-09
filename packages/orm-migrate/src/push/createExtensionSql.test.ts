@@ -28,4 +28,11 @@ describe("createExtensionsSql", () => {
             { rollback: true },
         );
     });
+
+    test("leaves out the schema when none is given", () => {
+        const statement = createExtensionsSql(null, "uuid-ossp");
+        expect(statement.text).toEqual(
+            'CREATE EXTENSION IF NOT EXISTS "uuid-ossp";',
+        );
+    });
 });

@@ -89,12 +89,15 @@ const diffExtensions = (
     current: SchemaSnapshot["extensions"],
     desired: SchemaSnapshot["extensions"],
 ): SchemaDiffOperation[] => {
+    // Extensions are compared by name only. An extension can only be
+    // installed once per database, so if it exists in any schema there is
+    // nothing to create, even if the config asks for a different schema.
     const ops: SchemaDiffOperation[] = [];
-    const currentSet = new Set(current.map((e) => `${e.schema}.${e.name}`));
-    const desiredSet = new Set(desired.map((e) => `${e.schema}.${e.name}`));
+    const currentSet = new Set(current.map((e) => e.name));
+    const desiredSet = new Set(desired.map((e) => e.name));
 
     for (const ext of desired) {
-        if (!currentSet.has(`${ext.schema}.${ext.name}`)) {
+        if (!currentSet.has(ext.name)) {
             ops.push({
                 type: "createExtension",
                 name: ext.name,
@@ -103,7 +106,7 @@ const diffExtensions = (
         }
     }
     for (const ext of current) {
-        if (!desiredSet.has(`${ext.schema}.${ext.name}`)) {
+        if (!desiredSet.has(ext.name)) {
             ops.push({
                 type: "dropExtension",
                 name: ext.name,

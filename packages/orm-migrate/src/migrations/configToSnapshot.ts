@@ -52,9 +52,12 @@ export const configToSnapshot = (config: NormalizedConfig): SchemaSnapshot => {
 
     const schemas = [...new Set(models.map((m) => m.schema))].sort();
 
-    const extensions = config.extensions.flatMap((ext) =>
-        schemas.map((schema) => ({ name: ext, schema })),
-    );
+    // An extension is installed once per database, in a single schema, so
+    // it gets one entry however many schemas the models use.
+    const extensions = config.extensions.map((ext) => ({
+        name: ext.name,
+        schema: ext.schema,
+    }));
 
     const tables: TableSnapshot[] = models.map((model) => {
         const fields = Object.values(model.fields);

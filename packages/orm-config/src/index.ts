@@ -2,6 +2,7 @@ export { normalizeConfig } from "./normalize/normalizeConfig.js";
 export { normalizeModel } from "./normalize/normalizeModel.js";
 export { normalizeUniqueConstraint } from "./normalize/normalizeUniqueConstraints.js";
 export type { NormalizedConfig } from "./types/NormalizedConfig.js";
+export type { NormalizedExtensionDefinition } from "./types/NormalizedExtensionDefinition.js";
 export type { NormalizedFieldDefinition } from "./types/NormalizedFieldDefinition.js";
 export type { NormalizedForeignKeyDefinition } from "./types/NormalizedForeignKeyDefinition.js";
 export type { NormalizedModelDefinition } from "./types/NormalizedModelDefinition.js";

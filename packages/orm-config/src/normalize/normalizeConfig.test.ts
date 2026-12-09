@@ -85,12 +85,31 @@ describe("normalizeConfig", () => {
 
         expect(result.schema).toBe("custom");
         expect(result.operators).toBe(config.operators);
-        expect(result.extensions).toEqual(["uuid-ossp"]);
+        expect(result.extensions).toEqual([
+            { name: "uuid-ossp", schema: null },
+        ]);
         expect(result.connection).toBe(config.connection);
         expect(result.pool).toBe(true);
         expect(result.logger).toBe(customLogger);
         expect(result.naming.column).toBe(snakeCase);
         expect(result.naming.table).toBe(snakeCase);
+    });
+
+    test("normalizes extensions given as strings or objects", () => {
+        const result = normalizeConfig({
+            models: {},
+            extensions: [
+                "uuid-ossp",
+                { name: "pg_trgm" },
+                { name: "citext", schema: "extensions" },
+            ],
+        });
+
+        expect(result.extensions).toEqual([
+            { name: "uuid-ossp", schema: null },
+            { name: "pg_trgm", schema: null },
+            { name: "citext", schema: "extensions" },
+        ]);
     });
 
     test("normalizes models with relationships", () => {
