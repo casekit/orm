@@ -37,9 +37,6 @@
         "url": "https://github.com/casekit/orm.git",
         "directory": "packages/orm-fixtures"
     },
-    "publishConfig": {
-        "registry": "https://npm.pkg.github.com"
-    },
     "peerDependencies": {
         "pg": "^8.13.1",
         "zod": "^4.0.17"

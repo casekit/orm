@@ -28,7 +28,6 @@ jobs:
         with:
           node-version-file: ".tool-versions"
           cache: "pnpm"
-          registry-url: "https://npm.pkg.github.com"
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile

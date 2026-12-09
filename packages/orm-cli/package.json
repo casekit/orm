@@ -57,9 +57,6 @@
         "url": "https://github.com/casekit/orm.git",
         "directory": "packages/orm-cli"
     },
-    "publishConfig": {
-        "registry": "https://npm.pkg.github.com"
-    },
     "peerDependencies": {
         "pg": "^8.13.1",
         "prettier": "^3.5.3"
