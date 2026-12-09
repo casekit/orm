@@ -34,14 +34,31 @@ const ALIASES: Record<string, string> = {
 
 const alias = (name: string): string => ALIASES[name.trim()] ?? name.trim();
 
+/**
+ * Peel trailing `[]` / `[n]` groups off a type. Done with a loop rather
+ * than one regex, which backtracks exponentially on input like `[ ][ ][`.
+ */
+const splitArray = (type: string): { element: string; dimensions: number } => {
+    let element = type;
+    let dimensions = 0;
+    for (;;) {
+        const trimmed = element.trimEnd();
+        if (!trimmed.endsWith("]")) break;
+        const open = trimmed.lastIndexOf("[");
+        if (open < 0 || !/^\s*\d*\s*$/.test(trimmed.slice(open + 1, -1))) break;
+        element = trimmed.slice(0, open);
+        dimensions++;
+    }
+    return { element, dimensions };
+};
+
 export const canonicalType = (type: string): string => {
     const normalised = type.trim().toLowerCase().replace(/\s+/g, " ");
 
     // Arrays: canonicalise the element type, keep the dimensions.
-    const array = /^(.*?)((?:\s*\[\s*\d*\s*\])+)$/.exec(normalised);
-    if (array) {
-        const dimensions = (array[2]!.match(/\[/g) ?? []).length;
-        return canonicalType(array[1]!) + "[]".repeat(dimensions);
+    const { element, dimensions } = splitArray(normalised);
+    if (dimensions > 0) {
+        return canonicalType(element) + "[]".repeat(dimensions);
     }
 
     // Type modifiers: varchar(50), numeric(10, 2), timestamp(3) with time

@@ -62,6 +62,17 @@ describe("canonicalType", () => {
         );
     });
 
+    test("handles array suffixes with sizes and spaces", () => {
+        expect(canonicalType("int4 [3] [ ]")).toBe("integer[][]");
+        expect(canonicalType("text]")).toBe("text]");
+    });
+
+    test("stays fast on pathological bracket input", () => {
+        const start = performance.now();
+        canonicalType("[" + " ][".repeat(5000));
+        expect(performance.now() - start).toBeLessThan(500);
+    });
+
     test("leaves distinct types distinct", () => {
         expect(canonicalType("timestamptz")).not.toBe(
             canonicalType("timestamp"),
