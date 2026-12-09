@@ -152,6 +152,14 @@ When unsafe operations are detected, you'll be prompted to confirm:
 This migration contains unsafe operations. Do you want to keep it? (y/N)
 ```
 
+## Tables casekit doesn't manage
+
+The generator compares every table in your models' schemas with your
+config, so a table that isn't in the config looks like one to drop. If
+another tool owns tables in the same schema, list them in the config's
+[`unmanaged`](../api/configuration.md#unmanaged) option and migrations will
+leave them alone.
+
 ## Column Renames
 
 When the migration generator detects a column being dropped and another added in the same table, it will ask if this is a rename:

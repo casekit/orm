@@ -46,6 +46,7 @@ interface Config {
         table?: (name: string) => string;
     };
     extensions?: readonly string[];
+    unmanaged?: readonly string[];
     operators?: OperatorDefinitions;
     logger?: Logger;
 }

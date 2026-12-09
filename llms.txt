@@ -535,6 +535,7 @@ interface Config {
     connection?: pg.ConnectionConfig | pg.PoolConfig;
     pool?: boolean;
     extensions?: readonly string[];              // e.g., ["uuid-ossp"]
+    unmanaged?: readonly string[];               // tables to leave alone, e.g. ["public.session"]
     operators?: OperatorDefinitions;             // Custom WHERE operators
     naming?: {
         column?: (name: string) => string;       // e.g., snakeCase

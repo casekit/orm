@@ -128,6 +128,41 @@ const config = {
 
 Extensions are created in each schema when running `db push`.
 
+### unmanaged
+
+Tables in the database that casekit should leave alone, for example tables
+owned by an auth library or job queue that share a schema with your models:
+
+```typescript
+const config = {
+    models,
+    schema: "app",
+    unmanaged: [
+        "public.user",      // schema-qualified
+        "public.session",
+        "audit_log",        // unqualified: uses `schema`, so "app"."audit_log"
+    ],
+} satisfies Config;
+```
+
+For unmanaged tables:
+
+- `orm generate migration` never creates, alters or drops them;
+- `orm db pull` doesn't generate models for them;
+- `orm db drop` keeps them: in a schema that contains an unmanaged table it
+  drops only your models' tables, rather than the whole schema.
+
+Foreign keys from your models' tables to an unmanaged table can't be declared
+in a model, so migrations leave those alone too. Add them by hand in a
+migration file.
+
+Names are matched exactly as they appear in the database, so `naming`
+functions are not applied. A model mapped to an unmanaged table is a config
+error.
+
+casekit's own migration tracking table, `public._orm_migrations`, is always
+treated as unmanaged.
+
 ### operators
 
 Custom WHERE operators:
