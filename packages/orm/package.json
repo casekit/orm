@@ -1,7 +1,7 @@
 {
     "name": "@casekit/orm",
     "description": "",
-    "version": "0.0.1-release-candidate.4",
+    "version": "0.0.1-release-candidate.5",
     "author": "",
     "dependencies": {
         "@casekit/orm-config": "workspace:*",
