@@ -39,6 +39,7 @@ describe("normalizeField", () => {
             nullable: false,
             default: null,
             provided: false,
+            generated: null,
         });
 
         expect(normalizeField(models["post"]!.fields["slug"]!)).toEqual({
@@ -49,6 +50,7 @@ describe("normalizeField", () => {
             nullable: false,
             default: null,
             provided: false,
+            generated: null,
         });
 
         expect(normalizeField(models["post"]!.fields["authorId"]!)).toEqual({
@@ -59,6 +61,7 @@ describe("normalizeField", () => {
             nullable: false,
             default: null,
             provided: false,
+            generated: null,
         });
     });
 });

@@ -83,6 +83,7 @@ describe("normalizeModel", () => {
             nullable: false,
             default: null,
             provided: false,
+            generated: null,
         });
 
         expect(result.fields["email"]!).toEqual({
@@ -93,6 +94,7 @@ describe("normalizeModel", () => {
             nullable: false,
             default: null,
             provided: false,
+            generated: null,
         });
 
         // Test primary key

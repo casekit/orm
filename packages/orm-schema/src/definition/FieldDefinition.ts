@@ -4,6 +4,24 @@ import { SQLStatement } from "@casekit/sql";
 
 import { PostgresDataTypes } from "./PostgresDataTypes.js";
 
+/**
+ * The long form of a generated column definition. See
+ * `FieldDefinition.generated`.
+ */
+export interface GeneratedColumnDefinition {
+    /**
+     * The SQL expression the column is computed from. It can refer to
+     * other columns of the same row, by column name.
+     */
+    expression: SQLStatement;
+
+    /**
+     * Whether the value is computed on write and stored (`STORED`, the
+     * default) or computed on read (`VIRTUAL`, PostgreSQL 18+ only).
+     */
+    stored?: boolean;
+}
+
 export interface FieldDefinition {
     /**
      * The name of the column in the database. If not specified,
@@ -83,4 +101,25 @@ export interface FieldDefinition {
      */
 
     provided?: boolean;
+
+    /**
+     * Is this a generated column? If so, give the SQL expression it is
+     * computed from, e.g.
+     *
+     * generated: sql`lower(title)`,
+     *
+     * which creates a `GENERATED ALWAYS AS (lower(title)) STORED` column.
+     * On PostgreSQL 18+ you can ask for a virtual column instead with
+     *
+     * generated: { expression: sql`lower(title)`, stored: false },
+     *
+     * Generated columns can be selected like any other field, but can't be
+     * written to, so they're left out of the values accepted by creates,
+     * updates and upserts. They can't have a default.
+     *
+     * Write the expression the way PostgreSQL prints it back (see
+     * `generation_expression` in `information_schema.columns`), otherwise
+     * migrations will see it as changed.
+     */
+    generated?: SQLStatement | GeneratedColumnDefinition | null;
 }

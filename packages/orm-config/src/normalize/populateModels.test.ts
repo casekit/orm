@@ -38,6 +38,7 @@ describe("populateModels", () => {
                         unique: false,
                         primaryKey: true,
                         provided: false,
+                        generated: null,
                     },
                     name: {
                         name: "name",
@@ -50,6 +51,7 @@ describe("populateModels", () => {
                         unique: false,
                         primaryKey: false,
                         provided: false,
+                        generated: null,
                     },
                 },
             },
