@@ -11,12 +11,33 @@ import type { SafetyWarning } from "./types.js";
 export const checkSafety = (ops: SchemaDiffOperation[]): SafetyWarning[] => {
     const warnings: SafetyWarning[] = [];
 
+    // Constraints added to a table created in the same migration are safe:
+    // the table is empty, so there are no rows to validate or index and no
+    // existing writers to block.
+    const newTables = new Set(
+        ops.flatMap((op) =>
+            op.type === "createTable"
+                ? [tableKey(op.table.schema, op.table.name)]
+                : [],
+        ),
+    );
+
     for (const op of ops) {
+        if (
+            (op.type === "addForeignKey" ||
+                op.type === "addUniqueConstraint") &&
+            newTables.has(tableKey(op.schema, op.table))
+        ) {
+            continue;
+        }
         warnings.push(...checkOperation(op));
     }
 
     return warnings;
 };
+
+const tableKey = (schema: string, table: string) =>
+    JSON.stringify([schema, table]);
 
 const checkOperation = (op: SchemaDiffOperation): SafetyWarning[] => {
     switch (op.type) {

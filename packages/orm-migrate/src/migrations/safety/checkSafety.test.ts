@@ -194,6 +194,52 @@ describe("checkSafety", () => {
         expect(warnings[0]!.level).toBe("cautious");
     });
 
+    test("does not flag constraints on a table created in the same migration", () => {
+        const ops: SchemaDiffOperation[] = [
+            {
+                type: "createTable",
+                table: {
+                    schema: "app",
+                    name: "posts",
+                    columns: [],
+                    primaryKey: { name: null, columns: [] },
+                    foreignKeys: [],
+                    uniqueConstraints: [],
+                },
+            },
+            {
+                type: "addUniqueConstraint",
+                schema: "app",
+                table: "posts",
+                constraint: { name: "posts_slug_key", columns: ["slug"] },
+            },
+            {
+                type: "addForeignKey",
+                schema: "app",
+                table: "posts",
+                foreignKey: {
+                    name: "fk_posts_user",
+                    columns: ["user_id"],
+                    referencesSchema: "app",
+                    referencesTable: "users",
+                    referencesColumns: ["id"],
+                    onDelete: null,
+                    onUpdate: null,
+                },
+            },
+            {
+                type: "addUniqueConstraint",
+                schema: "app",
+                table: "users",
+                constraint: { name: "users_email_key", columns: ["email"] },
+            },
+        ];
+
+        const warnings = checkSafety(ops);
+        expect(warnings).toHaveLength(1);
+        expect(warnings[0]!.operation).toBe(ops[3]);
+    });
+
     test("collects multiple warnings from multiple operations", () => {
         const ops: SchemaDiffOperation[] = [
             { type: "dropTable", schema: "app", table: "old_table" },
