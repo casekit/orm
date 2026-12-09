@@ -1,6 +1,7 @@
 import { drop } from "#drop.js";
 import { generate } from "#migrations/generate.js";
 import { run } from "#migrations/run.js";
+import { MIGRATIONS_TABLE } from "#migrations/tracking.js";
 import { pull } from "#pull.js";
 import { push } from "#push.js";
 
@@ -12,6 +13,7 @@ export const migrate = {
     run,
 };
 
+export { MIGRATIONS_TABLE };
 export type { Table } from "#pull.js";
 export type {
     Column,

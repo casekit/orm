@@ -2,7 +2,7 @@ import { dir } from "console";
 import { camelCase } from "es-toolkit/string";
 import path from "path";
 
-import { migrate } from "@casekit/orm-migrate";
+import { MIGRATIONS_TABLE, migrate } from "@casekit/orm-migrate";
 
 import { Handler } from "#types.js";
 import { createOrOverwriteFile } from "#util/createOrOverwriteFile.js";
@@ -19,7 +19,13 @@ export const handler: Handler<typeof builder> = async (opts) => {
 
     try {
         console.log("Pulling schema from database");
-        const tables = await migrate.pull(config.db, schema);
+        // The migrations tracking table belongs to the migration runner, so
+        // it shouldn't get a model.
+        const tables = (await migrate.pull(config.db, schema)).filter(
+            (t) =>
+                t.schema !== MIGRATIONS_TABLE.schema ||
+                t.name !== MIGRATIONS_TABLE.name,
+        );
 
         console.log(`Found ${tables.length} tables`);
 

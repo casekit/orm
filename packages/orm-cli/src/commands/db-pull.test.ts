@@ -357,6 +357,27 @@ describe("db pull", () => {
         await db.query(`DROP SCHEMA "${testSchema}" CASCADE`);
     });
 
+    test("does not create a model for the migrations tracking table", async () => {
+        await db.query(`
+            CREATE TABLE IF NOT EXISTS public._orm_migrations (
+                id serial PRIMARY KEY,
+                name text NOT NULL UNIQUE,
+                applied_at timestamptz NOT NULL DEFAULT now(),
+                checksum text NOT NULL
+            );
+        `);
+        vi.spyOn(prompts, "confirm").mockResolvedValue(true);
+
+        await yargs()
+            .options(globalOptions)
+            .command(dbPull)
+            .parseAsync("pull --schema public");
+
+        expect(
+            fs.existsSync("/project/app/db.server/models/ormMigrations.ts"),
+        ).toBe(false);
+    });
+
     test("handles empty schema gracefully", async () => {
         const emptySchema = `emptyschema_${randomUUID()}`;
         await db.query(`CREATE SCHEMA IF NOT EXISTS "${emptySchema}"`);
