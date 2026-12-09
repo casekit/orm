@@ -162,6 +162,10 @@ Foreign keys from your models' tables to tables without models can't be
 declared in a model, so they're left alone too. Add them by hand in a
 migration file.
 
+Extensions follow the same rule: migrations create the ones listed in your
+config's `extensions`, and never drop one that isn't listed, such as an
+extension created by a database init script.
+
 ## Column Renames
 
 When the migration generator detects a column being dropped and another added in the same table, it will ask if this is a rename:

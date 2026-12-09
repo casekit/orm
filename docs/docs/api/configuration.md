@@ -126,7 +126,10 @@ const config = {
 } satisfies Config;
 ```
 
-Extensions are created in each schema when running `db push`.
+Extensions are created in each schema when running `db push`, and
+migrations create any that are missing. Migrations never drop an extension
+that isn't listed, including one you remove from this list; drop it by hand
+in a migration if you mean to.
 
 ### operators
 
