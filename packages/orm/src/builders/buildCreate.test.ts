@@ -67,6 +67,15 @@ describe("buildCreate", () => {
         expect(result.onConflict).toEqual({ do: "nothing", target: ["email"] });
     });
 
+    test("treats an empty do-nothing target as no target", () => {
+        const result = buildCreate(db.config, [], "user", {
+            values: [{ id: 1, name: "John Doe", email: "john@example.com" }],
+            onConflict: { do: "nothing", target: [] },
+        });
+
+        expect(result.onConflict).toEqual({ do: "nothing", target: null });
+    });
+
     test("turns a list of fields to set into excluded.<column>", () => {
         const result = buildCreate(db.config, [], "user", {
             values: [{ id: 1, name: "John Doe", email: "john@example.com" }],

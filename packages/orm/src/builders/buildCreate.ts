@@ -85,7 +85,11 @@ const buildConflictAction = (
     if (onConflict.do === "nothing") {
         return {
             do: "nothing",
-            target: onConflict.target?.map(columnOf) ?? null,
+            // An empty target means the same as none: ON CONFLICT () is a
+            // syntax error.
+            target: onConflict.target?.length
+                ? onConflict.target.map(columnOf)
+                : null,
         };
     }
 
