@@ -43,6 +43,14 @@ export const ensureMigrationTable = async (db: Orm): Promise<void> => {
 };
 
 /**
+ * Drop the _orm_migrations tracking table, forgetting which migrations
+ * have been applied.
+ */
+export const dropMigrationTable = async (db: Orm): Promise<void> => {
+    await db.query`DROP TABLE IF EXISTS ${migrationsTable};`;
+};
+
+/**
  * Get all migrations that have been applied, ordered by id.
  */
 export const getAppliedMigrations = async (

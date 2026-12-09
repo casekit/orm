@@ -131,9 +131,11 @@ src/db/models/
 
 ## orm db drop
 
-Drop the tables your models use. Tables without a model, and the schemas
-themselves, are left alone. `CASCADE` removes foreign keys on other tables
-that point at a dropped table.
+Drop the tables your models use, and the migration history
+(`public._orm_migrations`), so that `db migrate` afterwards replays every
+migration. Tables without a model, and the schemas themselves, are left
+alone. `CASCADE` removes foreign keys on other tables that point at a
+dropped table.
 
 ```bash
 pnpm orm db drop
@@ -153,6 +155,7 @@ Output:
 ```
  - Dropping table public.author
  - Dropping table public.book
+ - Dropping migration history
 ✅ Done
 ```
 
