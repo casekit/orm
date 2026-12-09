@@ -469,4 +469,43 @@ describe("createMany", () => {
             { rollback: true },
         );
     });
+    test("upserts many rows, updating the ones that already exist", async () => {
+        await db.transact(
+            async (db) => {
+                await db.createOne("user", {
+                    values: {
+                        id: 1,
+                        name: "Old",
+                        email: "one@example.com",
+                        role: "user",
+                    },
+                });
+
+                const users = await db.createMany("user", {
+                    values: [
+                        {
+                            id: 1,
+                            name: "New one",
+                            email: "one@example.com",
+                            role: "user",
+                        },
+                        {
+                            id: 2,
+                            name: "New two",
+                            email: "two@example.com",
+                            role: "user",
+                        },
+                    ],
+                    onConflict: { do: "update", target: ["id"], set: ["name"] },
+                    returning: ["id", "name"],
+                });
+
+                expect([...users].sort((a, b) => a.id - b.id)).toEqual([
+                    { id: 1, name: "New one" },
+                    { id: 2, name: "New two" },
+                ]);
+            },
+            { rollback: true },
+        );
+    });
 });

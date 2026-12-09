@@ -82,7 +82,7 @@ interface CountParams {
 interface CreateOneParams {
     values: Record<string, any>;    // Required: field values
     returning?: string[];           // Optional: fields to return
-    onConflict?: { do: "nothing" }; // Optional: conflict handling
+    onConflict?: OnConflictClause;   // Optional: do nothing, or upsert
 }
 ```
 

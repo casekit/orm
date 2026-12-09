@@ -2,8 +2,10 @@ import { DeepReadonly } from "ts-essentials";
 import { assertType, describe, expectTypeOf, test } from "vitest";
 
 import { models } from "@casekit/orm-fixtures";
+import { sql } from "@casekit/sql";
 
 import { orm } from "../orm.js";
+import { ConflictRefs, OnConflictClause } from "../types/OnConflictClause.js";
 
 const db = orm({ models });
 
@@ -70,6 +72,112 @@ describe("createOne types", () => {
                 },
             }),
         ).toEqualTypeOf<DeepReadonly<{ id: number; title: string }> | null>();
+    });
+
+    test("upsert without where returns a row", async () => {
+        expectTypeOf(
+            await db.createOne("user", {
+                values: {
+                    name: "test",
+                    email: "test@example.com",
+                    role: "user",
+                },
+                onConflict: { do: "update", target: ["id"], set: ["name"] },
+                returning: ["id"],
+            }),
+        ).toEqualTypeOf<DeepReadonly<{ id: number }>>();
+    });
+
+    test("upsert with where may return null", async () => {
+        expectTypeOf(
+            await db.createOne("user", {
+                values: {
+                    name: "test",
+                    email: "test@example.com",
+                    role: "user",
+                },
+                onConflict: {
+                    do: "update",
+                    target: ["id"],
+                    set: ({ excluded }) => ({ name: excluded.name }),
+                    where: ({ existing }) => sql`${existing.role} = 'user'`,
+                },
+                returning: ["id"],
+            }),
+        ).toEqualTypeOf<DeepReadonly<{ id: number }> | null>();
+    });
+
+    test("an onConflict typed as the whole union may return null", async () => {
+        const onConflict: OnConflictClause<(typeof models)["user"]> = {
+            do: "update",
+            target: ["id"],
+            set: ["name"],
+        };
+        expectTypeOf(
+            await db.createOne("user", {
+                values: {
+                    name: "test",
+                    email: "test@example.com",
+                    role: "user",
+                },
+                onConflict,
+                returning: ["id"],
+            }),
+        ).toEqualTypeOf<DeepReadonly<{ id: number }> | null>();
+    });
+
+    test("an optional where may return null", async () => {
+        const where =
+            Math.random() > 0.5
+                ? ({ existing }: ConflictRefs<(typeof models)["user"]>) =>
+                      sql`${existing.role} = 'user'`
+                : undefined;
+        expectTypeOf(
+            await db.createOne("user", {
+                values: {
+                    name: "test",
+                    email: "test@example.com",
+                    role: "user",
+                },
+                onConflict: {
+                    do: "update",
+                    target: ["id"],
+                    set: ["name"],
+                    where,
+                },
+                returning: ["id"],
+            }),
+        ).toEqualTypeOf<DeepReadonly<{ id: number }> | null>();
+    });
+
+    test("set accepts deeply readonly values, such as arrays from a find", async () => {
+        const tags: readonly string[] = ["a", "b"];
+        await db.createOne("post", {
+            values: { title: "test", content: "content", authorId: 1 },
+            onConflict: { do: "update", target: ["id"], set: { tags } },
+        });
+    });
+
+    test("upsert target and set only accept the model's fields", async () => {
+        await db.createOne("user", {
+            values: { name: "test", email: "test@example.com", role: "user" },
+            // @ts-expect-error - "nope" is not a field of user
+            onConflict: { do: "update", target: ["nope"], set: ["name"] },
+        });
+        await db.createOne("user", {
+            values: { name: "test", email: "test@example.com", role: "user" },
+            // @ts-expect-error - "nope" is not a field of user
+            onConflict: { do: "update", target: ["id"], set: ["nope"] },
+        });
+        await db.createOne("user", {
+            values: { name: "test", email: "test@example.com", role: "user" },
+            onConflict: {
+                do: "update",
+                target: ["id"],
+                // @ts-expect-error - role must be "user" | "admin" or SQL
+                set: { role: "superuser" },
+            },
+        });
     });
 
     test("valid create params without returning clause", async () => {

@@ -57,7 +57,9 @@ const authors = await db.createMany("author", {
 
 ### Handling Conflicts
 
-Use `onConflict` to handle unique constraint violations:
+Use `onConflict` to handle unique constraint violations.
+
+#### Do nothing
 
 ```typescript
 const result = await db.createOne("author", {
@@ -70,6 +72,69 @@ const result = await db.createOne("author", {
 
 // result is 0 if the email already existed
 ```
+
+Add `target` to only ignore conflicts on particular fields:
+`onConflict: { do: "nothing", target: ["email"] }`.
+
+#### Upsert
+
+`do: "update"` updates the existing row instead. `target` must name the
+fields of a primary key or unique constraint, and `set` says what to update.
+The simplest form lists fields to copy from the row you tried to insert:
+
+```typescript
+const author = await db.createOne("author", {
+    values: { email: "jane@example.com", name: "Jane Austen" },
+    onConflict: { do: "update", target: ["email"], set: ["name"] },
+    returning: ["id", "name"],
+});
+```
+
+`set` can also be an object of values or SQL expressions, or a function that
+receives column references for the `existing` row and the `excluded` row (the
+one that failed to insert), keyed by field name:
+
+```typescript
+await db.createOne("counter", {
+    values: { key: "visits", count: 1 },
+    onConflict: {
+        do: "update",
+        target: ["key"],
+        set: ({ existing, excluded }) => ({
+            count: sql`${existing.count} + ${excluded.count}`,
+        }),
+    },
+});
+```
+
+`where` skips the update unless a condition on those rows holds. When it
+skips, nothing is returned, so with `returning` the result type includes
+`null`:
+
+```typescript
+const rating = await db.createOne("rating", {
+    values: { userId, filmId, score: 7, source: "import" },
+    onConflict: {
+        do: "update",
+        target: ["userId", "filmId"],
+        set: ["score", "source"],
+        // never overwrite a rating the user entered by hand
+        where: ({ existing }) => sql`${existing.source} <> 'manual'`,
+    },
+    returning: ["score"],
+});
+```
+
+The update half is treated like an update. It runs your `set` middleware
+(for example, to bump an `updatedAt` field), and your `where` middleware is
+ANDed into its `WHERE`. So a soft-delete or tenant-scoping middleware stops
+an upsert from updating a row that `updateOne` couldn't see either. If the
+middleware alone excludes the conflicting row, `createOne` throws
+`CreateFailedError`, as `updateOne` throws `NotFoundError`. `createMany`
+skips such rows.
+
+With `createMany`, each conflicting row is updated. Postgres rejects a batch
+that contains two rows with the same `target` values.
 
 ## Updating Records
 

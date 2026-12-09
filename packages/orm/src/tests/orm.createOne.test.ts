@@ -8,6 +8,7 @@ import {
 } from "vitest";
 
 import { config } from "@casekit/orm-fixtures";
+import { sql } from "@casekit/sql";
 
 import { Orm, orm } from "../orm.js";
 import { mockLogger } from "./util/logger.js";
@@ -339,5 +340,189 @@ describe("createOne", () => {
             },
             { rollback: true },
         );
+    });
+    describe("onConflict do update (upsert)", () => {
+        const values = {
+            id: 1,
+            name: "Original",
+            email: "upsert@example.com",
+            role: "user",
+        } as const;
+
+        test("inserts when there is no conflict", async () => {
+            await db.transact(
+                async (db) => {
+                    const user = await db.createOne("user", {
+                        values,
+                        onConflict: {
+                            do: "update",
+                            target: ["id"],
+                            set: ["name"],
+                        },
+                        returning: ["id", "name"],
+                    });
+                    expect(user).toEqual({ id: 1, name: "Original" });
+                },
+                { rollback: true },
+            );
+        });
+
+        test("updates the listed fields from the new values on conflict", async () => {
+            await db.transact(
+                async (db) => {
+                    await db.createOne("user", { values });
+                    const user = await db.createOne("user", {
+                        values: { ...values, name: "Updated", role: "admin" },
+                        onConflict: {
+                            do: "update",
+                            target: ["id"],
+                            set: ["name"],
+                        },
+                        returning: ["id", "name", "role"],
+                    });
+                    // role wasn't in `set`, so it keeps its old value
+                    expect(user).toEqual({
+                        id: 1,
+                        name: "Updated",
+                        role: "user",
+                    });
+                },
+                { rollback: true },
+            );
+        });
+
+        test("targets a unique constraint other than the primary key", async () => {
+            await db.transact(
+                async (db) => {
+                    await db.createOne("user", { values });
+                    const user = await db.createOne("user", {
+                        values: { ...values, id: 2, name: "By email" },
+                        onConflict: {
+                            do: "update",
+                            target: ["email", "deletedAt"],
+                            set: ["name"],
+                        },
+                        returning: ["id", "name"],
+                    });
+                    expect(user).toEqual({ id: 1, name: "By email" });
+                },
+                { rollback: true },
+            );
+        });
+
+        test("sets values and expressions over the existing and excluded rows", async () => {
+            await db.transact(
+                async (db) => {
+                    await db.createOne("user", { values });
+                    const user = await db.createOne("user", {
+                        values: { ...values, name: "Second" },
+                        onConflict: {
+                            do: "update",
+                            target: ["id"],
+                            set: ({ existing, excluded }) => ({
+                                name: sql`${existing.name} || ' & ' || ${excluded.name}`,
+                                role: "admin",
+                            }),
+                        },
+                        returning: ["name", "role"],
+                    });
+                    expect(user).toEqual({
+                        name: "Original & Second",
+                        role: "admin",
+                    });
+                },
+                { rollback: true },
+            );
+        });
+
+        describe("with where middleware", () => {
+            // Soft-delete style: rows with deletedAt set are invisible.
+            const softDelete = {
+                where: (_config: unknown, _model: string, where: object) => ({
+                    ...where,
+                    deletedAt: null,
+                }),
+            };
+
+            test("does not update a row the middleware hides, and says why", async () => {
+                await db.transact(
+                    async (db) => {
+                        await db.createOne("user", {
+                            values: { ...values, deletedAt: new Date() },
+                        });
+
+                        await expect(
+                            db.middleware([softDelete]).createOne("user", {
+                                values: { ...values, name: "Revived" },
+                                onConflict: {
+                                    do: "update",
+                                    target: ["id"],
+                                    set: ["name"],
+                                },
+                                returning: ["id"],
+                            }),
+                        ).rejects.toThrow(/where middleware excluded it/);
+
+                        const stored = await db.findOne("user", {
+                            select: ["name"],
+                            where: { id: 1 },
+                        });
+                        expect(stored.name).toBe("Original");
+                    },
+                    { rollback: true },
+                );
+            });
+
+            test("updates a row the middleware can see", async () => {
+                await db.transact(
+                    async (db) => {
+                        await db.createOne("user", { values });
+
+                        const user = await db
+                            .middleware([softDelete])
+                            .createOne("user", {
+                                values: { ...values, name: "Updated" },
+                                onConflict: {
+                                    do: "update",
+                                    target: ["id"],
+                                    set: ["name"],
+                                },
+                                returning: ["name"],
+                            });
+                        expect(user).toEqual({ name: "Updated" });
+                    },
+                    { rollback: true },
+                );
+            });
+        });
+
+        test("returns null without throwing when the where clause skips the update", async () => {
+            await db.transact(
+                async (db) => {
+                    await db.createOne("user", {
+                        values: { ...values, role: "admin" },
+                    });
+                    const user = await db.createOne("user", {
+                        values: { ...values, name: "Should not apply" },
+                        onConflict: {
+                            do: "update",
+                            target: ["id"],
+                            set: ["name"],
+                            where: ({ existing }) =>
+                                sql`${existing.role} <> ${"admin"}`,
+                        },
+                        returning: ["id"],
+                    });
+                    expect(user).toBeNull();
+
+                    const stored = await db.findOne("user", {
+                        select: ["name"],
+                        where: { id: 1 },
+                    });
+                    expect(stored.name).toBe("Original");
+                },
+                { rollback: true },
+            );
+        });
     });
 });
