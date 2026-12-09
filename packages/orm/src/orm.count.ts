@@ -8,6 +8,7 @@ import { Connection } from "./connection.js";
 import { countToSql } from "./sql/countToSql.js";
 import { CountParams } from "./types/CountParams.js";
 import { Middleware } from "./types/Middleware.js";
+import { logQuery } from "./util/logQuery.js";
 
 export const count = async (
     config: NormalizedConfig,
@@ -23,10 +24,7 @@ export const count = async (
     const builder = buildCount(config, middleware, modelName, query);
     const statement = countToSql(builder);
 
-    config.logger.info("Executing count", {
-        sql: statement.pretty,
-        values: statement.values,
-    });
+    logQuery(config, "Executing count", statement);
 
     const result = await conn.query(statement);
     return z.coerce.number().parse(result.rows[0]?.["count"] ?? 0);

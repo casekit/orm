@@ -14,7 +14,7 @@ export const findOne = async (
     modelName: string,
     query: FindParams<ModelDefinitions, OperatorDefinitions, string>,
 ): Promise<Record<string, unknown>> => {
-    config.logger.info("Delegating findOne to findMany");
+    config.logger.debug("Delegating findOne to findMany");
 
     const results = await findMany(config, conn, middleware, modelName, query);
 

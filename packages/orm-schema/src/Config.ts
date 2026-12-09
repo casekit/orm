@@ -13,6 +13,11 @@ export interface Config {
         pg.ConnectionConfig | pg.PoolConfig | pg.PoolOptions | null;
     readonly pool?: boolean;
     readonly logger?: Logger;
+    /**
+     * Include each query's bound values in the debug log. Off by default,
+     * because values are usually user data (emails, free text, tokens).
+     */
+    readonly logQueryValues?: boolean;
     readonly naming?: {
         readonly column?: (name: string) => string;
         readonly table?: (name: string) => string;

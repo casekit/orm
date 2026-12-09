@@ -6,6 +6,7 @@ import { Connection } from "./connection.js";
 import { createToSql } from "./sql/createToSql.js";
 import { CreateManyParams } from "./types/CreateManyParams.js";
 import { Middleware } from "./types/Middleware.js";
+import { logQuery } from "./util/logQuery.js";
 import { rowToObject } from "./util/rowToObject.js";
 
 export const createMany = async (
@@ -22,10 +23,7 @@ export const createMany = async (
     const builder = buildCreate(config, middleware, modelName, query);
     const statement = createToSql(builder);
 
-    config.logger.info("Executing createMany", {
-        sql: statement.pretty,
-        values: statement.values,
-    });
+    logQuery(config, "Executing createMany", statement);
 
     const tx = await conn.startTransaction();
     try {

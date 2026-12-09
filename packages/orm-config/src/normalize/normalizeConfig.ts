@@ -18,6 +18,7 @@ export const normalizeConfig = (config: Config): NormalizedConfig => {
         connection: config.connection ?? null,
         pool: config.pool ?? true,
         logger: config.logger ?? defaultLogger,
+        logQueryValues: config.logQueryValues ?? false,
         naming: {
             column: config.naming?.column ?? identity,
             table: config.naming?.table ?? identity,

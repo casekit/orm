@@ -540,7 +540,8 @@ interface Config {
         column?: (name: string) => string;       // e.g., snakeCase
         table?: (name: string) => string;
     };
-    logger?: Logger;
+    logger?: Logger;                             // Default: warn and error only
+    logQueryValues?: boolean;                    // Log bound values with queries (default false)
 }
 ```
 
