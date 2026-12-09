@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
 import { orm } from "@casekit/orm";
+import { SQLStatement } from "@casekit/sql";
 
 import { generate } from "./generate.js";
 
@@ -82,5 +83,64 @@ describe("generate only manages tables that have models", () => {
         expect(result?.operations.map((op) => op.type)).toEqual([
             "addForeignKey",
         ]);
+    });
+});
+
+describe("generate treats type aliases as the same type", () => {
+    const aliasSchema = "migrate-generate-type-aliases-test";
+
+    const makeAliasDb = () =>
+        orm({
+            schema: aliasSchema,
+            models: {
+                event: {
+                    fields: {
+                        id: { type: "integer", primaryKey: true },
+                        happenedAt: {
+                            column: "happened_at",
+                            type: "timestamptz",
+                        },
+                        localTime: { column: "local_time", type: "timestamp" },
+                        startsAt: { column: "starts_at", type: "timetz" },
+                        endsAt: { column: "ends_at", type: "time" },
+                        code: { type: "varchar(12)" },
+                        initial: { type: "char" },
+                        seen: { type: "timestamptz[]" },
+                    },
+                },
+            },
+        });
+
+    const withAliasDb = async <T>(
+        fn: (db: ReturnType<typeof makeAliasDb>) => Promise<T>,
+    ) => {
+        const conn = makeAliasDb();
+        await conn.connect();
+        try {
+            return await fn(conn);
+        } finally {
+            await conn.close();
+        }
+    };
+
+    const dropSchema = () =>
+        withAliasDb(async (db) => {
+            await db.query`DROP SCHEMA IF EXISTS "migrate-generate-type-aliases-test" CASCADE;`;
+        });
+
+    beforeEach(dropSchema);
+    afterEach(dropSchema);
+
+    test("a second generate after applying the first finds nothing", async () => {
+        const first = await withAliasDb(generate);
+        expect(first).not.toBeNull();
+
+        await withAliasDb(async (db) => {
+            await db.transact(async (tx) => {
+                await tx.query(new SQLStatement(first!.sql));
+            });
+        });
+
+        expect((await withAliasDb(generate))?.sql ?? null).toBeNull();
     });
 });

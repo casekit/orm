@@ -1,0 +1,74 @@
+import { describe, expect, test } from "vitest";
+
+import { canonicalType } from "./canonicalType.js";
+
+describe("canonicalType", () => {
+    test.each([
+        ["timestamptz", "timestamp with time zone"],
+        ["timestamp", "timestamp without time zone"],
+        ["timetz", "time with time zone"],
+        ["time", "time without time zone"],
+        ["int", "integer"],
+        ["int4", "integer"],
+        ["int2", "smallint"],
+        ["int8", "bigint"],
+        ["float4", "real"],
+        ["float8", "double precision"],
+        ["float", "double precision"],
+        ["bool", "boolean"],
+        ["decimal", "numeric"],
+        ["varbit", "bit varying"],
+        ["serial4", "serial"],
+    ])("%s and %s are the same type", (alias, name) => {
+        expect(canonicalType(alias)).toBe(canonicalType(name));
+    });
+
+    test("ignores case and extra whitespace", () => {
+        expect(canonicalType("  TIMESTAMP   WITH TIME ZONE ")).toBe(
+            canonicalType("timestamptz"),
+        );
+    });
+
+    test("keeps type modifiers", () => {
+        expect(canonicalType("varchar(50)")).toBe(
+            canonicalType("character varying(50)"),
+        );
+        expect(canonicalType("varchar(50)")).not.toBe(
+            canonicalType("varchar(60)"),
+        );
+        expect(canonicalType("numeric(10, 2)")).toBe(
+            canonicalType("decimal(10,2)"),
+        );
+        expect(canonicalType("timestamp(3) with time zone")).toBe(
+            canonicalType("timestamptz(3)"),
+        );
+    });
+
+    test("a bare char is char(1)", () => {
+        expect(canonicalType("char")).toBe(canonicalType("char(1)"));
+        expect(canonicalType("character")).toBe(canonicalType("bpchar(1)"));
+    });
+
+    test("canonicalises array element types and keeps dimensions", () => {
+        expect(canonicalType("int4[]")).toBe(canonicalType("integer[]"));
+        expect(canonicalType("timestamptz[][]")).toBe(
+            canonicalType("timestamp with time zone[][]"),
+        );
+        expect(canonicalType("integer[]")).not.toBe(
+            canonicalType("integer[][]"),
+        );
+        expect(canonicalType("varchar(20)[]")).toBe(
+            canonicalType("character varying(20)[]"),
+        );
+    });
+
+    test("leaves distinct types distinct", () => {
+        expect(canonicalType("timestamptz")).not.toBe(
+            canonicalType("timestamp"),
+        );
+        expect(canonicalType("integer")).not.toBe(canonicalType("bigint"));
+        expect(canonicalType("serial")).not.toBe(canonicalType("integer"));
+        expect(canonicalType("text")).toBe("text");
+        expect(canonicalType("citext")).toBe("citext");
+    });
+});
