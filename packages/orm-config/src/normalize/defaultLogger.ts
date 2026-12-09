@@ -19,13 +19,21 @@ const log = (f: (...args: unknown[]) => void, args: unknown[]) => {
     }
 };
 
+const noop = () => {
+    /* deliberately quiet */
+};
+
+/**
+ * The logger used when the config doesn't provide one.
+ *
+ * A library shouldn't write to stdout on every query, so debug and info
+ * (which is where queries are logged) are dropped, and only warnings and
+ * errors reach the console. To see queries, pass a logger that keeps
+ * debug, e.g. `pino({ level: "debug" })`.
+ */
 export const defaultLogger: Logger = {
-    debug(...args: unknown[]) {
-        log(console.debug, args);
-    },
-    info(...args: unknown[]) {
-        log(console.info, args);
-    },
+    debug: noop,
+    info: noop,
     warn(...args: unknown[]) {
         log(console.warn, args);
     },
