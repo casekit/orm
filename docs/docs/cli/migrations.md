@@ -164,7 +164,9 @@ migration file.
 
 Extensions follow the same rule: migrations create the ones listed in your
 config's `extensions`, and never drop one that isn't listed, such as an
-extension created by a database init script.
+extension created by a database init script. An extension is matched by
+name in any schema, so one already installed in `public` isn't created
+again for a model schema.
 
 ## Column Renames
 

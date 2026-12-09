@@ -117,19 +117,27 @@ const config = {
 
 ### extensions
 
-PostgreSQL extensions to create:
+PostgreSQL extensions to create, by name or as `{ name, schema }`:
 
 ```typescript
 const config = {
     models,
-    extensions: ["uuid-ossp", "pg_trgm"],
+    extensions: ["uuid-ossp", { name: "pg_trgm", schema: "public" }],
 } satisfies Config;
 ```
 
-Extensions are created in each schema when running `db push`, and
-migrations create any that are missing. Migrations never drop an extension
-that isn't listed, including one you remove from this list; drop it by hand
-in a migration if you mean to.
+An extension is installed once per database, in a single schema. `schema`
+says where to create it; leave it out and PostgreSQL chooses (the schema
+named in the extension's control file, otherwise the first schema on the
+`search_path`, normally `public`). It doesn't have to be one of your models'
+schemas, but it must already exist.
+
+`db push` creates each extension, and migrations create any that are
+missing. Migrations look extensions up by name only, wherever they're
+installed: an extension that already exists in another schema isn't
+created again or moved. Migrations never drop an extension that isn't
+listed, including one you remove from this list; drop it by hand in a
+migration if you mean to.
 
 ### operators
 
