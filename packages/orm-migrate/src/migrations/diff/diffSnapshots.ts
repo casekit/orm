@@ -49,6 +49,33 @@ export const diffSnapshots = (
         }
     }
 
+    // 4b. Constraints on new tables. These come after every table has
+    // been created and altered, so a foreign key can reference any table
+    // and any unique constraint it depends on already exists.
+    const newTables = [...desiredTables.values()].filter(
+        (table) => !currentTables.has(`${table.schema}.${table.name}`),
+    );
+    for (const table of newTables) {
+        for (const constraint of table.uniqueConstraints) {
+            ops.push({
+                type: "addUniqueConstraint",
+                schema: table.schema,
+                table: table.name,
+                constraint,
+            });
+        }
+    }
+    for (const table of newTables) {
+        for (const foreignKey of table.foreignKeys) {
+            ops.push({
+                type: "addForeignKey",
+                schema: table.schema,
+                table: table.name,
+                foreignKey,
+            });
+        }
+    }
+
     // 5. Dropped tables
     for (const [key, table] of currentTables) {
         if (!desiredTables.has(key)) {

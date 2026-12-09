@@ -157,6 +157,83 @@ describe("diffSnapshots", () => {
             });
         });
 
+        test("adds unique constraints and foreign keys for a new table", () => {
+            const id = {
+                name: "id",
+                type: "uuid",
+                nullable: false,
+                default: null,
+            };
+            const authors = makeTable({
+                name: "authors",
+                columns: [id],
+                primaryKey: ["id"],
+            });
+            const books = makeTable({
+                name: "books",
+                columns: [
+                    id,
+                    {
+                        name: "isbn",
+                        type: "text",
+                        nullable: false,
+                        default: null,
+                    },
+                    {
+                        name: "author_id",
+                        type: "uuid",
+                        nullable: false,
+                        default: null,
+                    },
+                ],
+                primaryKey: ["id"],
+                uniqueConstraints: [
+                    { name: "books_isbn_ukey", columns: ["isbn"] },
+                ],
+                foreignKeys: [
+                    {
+                        name: "books_author_id_fkey",
+                        columns: ["author_id"],
+                        referencesSchema: "app",
+                        referencesTable: "authors",
+                        referencesColumns: ["id"],
+                        onDelete: null,
+                        onUpdate: null,
+                    },
+                ],
+            });
+            const desired: SchemaSnapshot = {
+                schemas: ["app"],
+                extensions: [],
+                // books before authors: the foreign key still has to come
+                // after both tables are created.
+                tables: [books, authors],
+            };
+
+            const ops = diffSnapshots(
+                { ...emptySnapshot, schemas: ["app"] },
+                desired,
+            );
+            expect(ops.map((o) => o.type)).toEqual([
+                "createTable",
+                "createTable",
+                "addUniqueConstraint",
+                "addForeignKey",
+            ]);
+            expect(ops[2]).toEqual({
+                type: "addUniqueConstraint",
+                schema: "app",
+                table: "books",
+                constraint: books.uniqueConstraints[0],
+            });
+            expect(ops[3]).toEqual({
+                type: "addForeignKey",
+                schema: "app",
+                table: "books",
+                foreignKey: books.foreignKeys[0],
+            });
+        });
+
         test("detects dropped table", () => {
             const current: SchemaSnapshot = {
                 schemas: ["app"],
