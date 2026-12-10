@@ -1,7 +1,11 @@
 /**
  * Put a SQL expression into a canonical form for comparison: whitespace
- * outside quotes collapsed and redundant outer parentheses removed. The
- * result means the same as the input, so it's also what migrations emit.
+ * outside quotes collapsed and redundant outer parentheses removed.
+ *
+ * Only for comparing: it doesn't understand dollar quoting, E'' escapes
+ * or comments, so the result may not mean the same as the input. At worst
+ * that makes two expressions look different when they aren't. Migrations
+ * always emit the expression as written.
  *
  * Postgres prints generated column expressions back in its own form
  * (`a + b` comes back as `(a + b)`), so without this the same expression

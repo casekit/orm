@@ -1,3 +1,4 @@
+import { normaliseExpression } from "../normaliseExpression.js";
 import type {
     ColumnSnapshot,
     ForeignKeySnapshot,
@@ -145,11 +146,16 @@ const diffTable = (
         ]),
     );
 
-    // 1. Add columns
-    for (const [name, col] of desiredColMap) {
-        if (!currentColMap.has(name)) {
-            ops.push({ type: "addColumn", schema, table, column: col });
-        }
+    // 1. Add columns. Generated columns go last, as their expressions may
+    // refer to columns added in the same migration.
+    const addedColumns = [...desiredColMap.values()].filter(
+        (col) => !currentColMap.has(col.name),
+    );
+    for (const col of [
+        ...addedColumns.filter((col) => !col.generated),
+        ...addedColumns.filter((col) => col.generated),
+    ]) {
+        ops.push({ type: "addColumn", schema, table, column: col });
     }
 
     // 2. Alter columns. A change to how a column is generated usually
@@ -188,8 +194,18 @@ const diffTable = (
     for (const [key, fk] of currentFkMap) {
         if (touchesRecreated(fk.columns)) currentFkMap.delete(key);
     }
+    // A unique index can also use the column only in its WHERE clause.
+    // Matching that by name can give false positives, so those are also
+    // dropped explicitly (DROP INDEX IF EXISTS, harmless if the column
+    // drop already took them) before being added back.
+    const invalidatedUcs: UniqueConstraintSnapshot[] = [];
     for (const [key, uc] of currentUcMap) {
-        if (touchesRecreated(uc.columns)) currentUcMap.delete(key);
+        if (touchesRecreated(uc.columns)) {
+            currentUcMap.delete(key);
+        } else if ([...recreated].some((c) => mentionsColumn(uc.where, c))) {
+            currentUcMap.delete(key);
+            invalidatedUcs.push(uc);
+        }
     }
     const currentPrimaryKey = touchesRecreated(current.primaryKey.columns)
         ? { name: null, columns: [] }
@@ -224,6 +240,15 @@ const diffTable = (
                 constraintName: currentUc.name,
             });
         }
+    }
+
+    for (const uc of invalidatedUcs) {
+        ops.push({
+            type: "dropUniqueConstraint",
+            schema,
+            table,
+            constraintName: uc.name,
+        });
     }
 
     // 6. Drop columns
@@ -313,12 +338,29 @@ const diffColumn = (
     return hasChanges ? changes : null;
 };
 
+/**
+ * Does a SQL condition mention the column, bare or quoted? May match a
+ * string literal or another table's column of the same name.
+ */
+const mentionsColumn = (
+    condition: string | null | undefined,
+    column: string,
+): boolean => {
+    if (!condition) return false;
+    const escaped = column.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(`(^|[^\\w"])"?${escaped}"?([^\\w"]|$)`).test(condition);
+};
+
 const sameGenerated = (
     a: GeneratedColumnSnapshot | null | undefined,
     b: GeneratedColumnSnapshot | null | undefined,
 ): boolean =>
     (a ?? null) === (b ?? null) ||
-    (!!a && !!b && a.expression === b.expression && a.stored === b.stored);
+    (!!a &&
+        !!b &&
+        normaliseExpression(a.expression) ===
+            normaliseExpression(b.expression) &&
+        a.stored === b.stored);
 
 /**
  * Does changing `current` into `desired` need the column dropped and added

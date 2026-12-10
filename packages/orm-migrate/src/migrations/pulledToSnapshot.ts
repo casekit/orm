@@ -1,6 +1,5 @@
 import type { Table } from "#pull.js";
 import type { Extension } from "#pull/getExtensions.js";
-import { normaliseExpression } from "./normaliseExpression.js";
 import type {
     ColumnSnapshot,
     ExtensionSnapshot,
@@ -45,7 +44,7 @@ export const pulledToSnapshot = (
             // without any stay as they were.
             ...(col.generated && {
                 generated: {
-                    expression: normaliseExpression(col.generated.expression),
+                    expression: col.generated.expression,
                     stored: col.generated.stored,
                 },
             }),

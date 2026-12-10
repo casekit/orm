@@ -1098,5 +1098,48 @@ describe("diffSnapshots", () => {
                 constraint: { name: "films_search_title_ukey" },
             });
         });
+
+        test("adds generated columns after the columns they may use", () => {
+            const ops = diffSnapshots(
+                snapshotWith([title]),
+                snapshotWith([
+                    title,
+                    searchTitle("lower(subtitle)"),
+                    { ...title, name: "subtitle" },
+                ]),
+            );
+            expect(
+                ops.map((op) => op.type === "addColumn" && op.column.name),
+            ).toEqual(["subtitle", "search_title"]);
+        });
+
+        test("expressions are compared ignoring whitespace and outer parentheses", () => {
+            const ops = diffSnapshots(
+                snapshotWith([title, searchTitle("(year + 1)")]),
+                snapshotWith([title, searchTitle("year  +  1")]),
+            );
+            expect(ops).toEqual([]);
+        });
+
+        test("drops and re-adds a partial unique index whose WHERE uses a recreated column", () => {
+            const extra = {
+                uniqueConstraints: [
+                    {
+                        name: "films_title_ukey",
+                        columns: ["title"],
+                        where: '"search_title" IS NOT NULL',
+                    },
+                ],
+            };
+            const ops = diffSnapshots(
+                snapshotWith([title, searchTitle("lower(title)")], extra),
+                snapshotWith([title, searchTitle("upper(title)")], extra),
+            );
+            expect(ops.map((op) => op.type)).toEqual([
+                "recreateColumn",
+                "dropUniqueConstraint",
+                "addUniqueConstraint",
+            ]);
+        });
     });
 });

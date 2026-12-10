@@ -2,7 +2,6 @@ import { NormalizedConfig } from "@casekit/orm-config";
 import { SQLStatement } from "@casekit/sql";
 
 import { arrayToSqlArray } from "#push/arrayToSqlArray.js";
-import { normaliseExpression } from "./normaliseExpression.js";
 import type {
     ColumnSnapshot,
     ForeignKeySnapshot,
@@ -69,9 +68,7 @@ export const configToSnapshot = (config: NormalizedConfig): SchemaSnapshot => {
             // without any stay as they were.
             ...(field.generated && {
                 generated: {
-                    expression: normaliseExpression(
-                        field.generated.expression.text,
-                    ),
+                    expression: field.generated.expression.text.trim(),
                     stored: field.generated.stored,
                 },
             }),
