@@ -146,15 +146,13 @@ const diffTable = (
         ]),
     );
 
-    // 1. Add columns. Generated columns go last, as their expressions may
-    // refer to columns added in the same migration.
+    // 1. Add columns. New generated columns wait until after the other
+    // columns have been added and altered (step 2b), as their expressions
+    // may use them.
     const addedColumns = [...desiredColMap.values()].filter(
         (col) => !currentColMap.has(col.name),
     );
-    for (const col of [
-        ...addedColumns.filter((col) => !col.generated),
-        ...addedColumns.filter((col) => col.generated),
-    ]) {
+    for (const col of addedColumns.filter((col) => !col.generated)) {
         ops.push({ type: "addColumn", schema, table, column: col });
     }
 
@@ -184,6 +182,11 @@ const diffTable = (
                 });
             }
         }
+    }
+
+    // 2b. Add generated columns
+    for (const col of addedColumns.filter((col) => col.generated)) {
+        ops.push({ type: "addColumn", schema, table, column: col });
     }
 
     // Dropping a column drops the primary key, foreign keys and unique

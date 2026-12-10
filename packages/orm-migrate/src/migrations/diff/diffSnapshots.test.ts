@@ -1113,6 +1113,24 @@ describe("diffSnapshots", () => {
             ).toEqual(["subtitle", "search_title"]);
         });
 
+        test("adds generated columns after altering the columns they may use", () => {
+            const ops = diffSnapshots(
+                snapshotWith([title, searchTitle("lower(title)")]),
+                snapshotWith([
+                    title,
+                    searchTitle(null),
+                    {
+                        ...searchTitle("upper(search_title)"),
+                        name: "loud_title",
+                    },
+                ]),
+            );
+            expect(ops.map((op) => op.type)).toEqual([
+                "alterColumn",
+                "addColumn",
+            ]);
+        });
+
         test("expressions are compared ignoring whitespace and outer parentheses", () => {
             const ops = diffSnapshots(
                 snapshotWith([title, searchTitle("(year + 1)")]),
