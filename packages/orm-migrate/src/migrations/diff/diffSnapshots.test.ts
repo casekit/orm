@@ -1112,10 +1112,6 @@ describe("diffSnapshots", () => {
                 },
             ],
             ["predicate (added)", { where: "author_id IS NOT NULL" }],
-            [
-                "kind (columns to expression)",
-                { columns: [], expression: "lower(title)" },
-            ],
         ] as [string, Partial<IndexSnapshot>][])(
             "drops and recreates an index whose %s changed",
             (_, change) => {
@@ -1141,6 +1137,22 @@ describe("diffSnapshots", () => {
                 ]);
             },
         );
+
+        test("drops and recreates an expression index replaced by a column index", () => {
+            const index = makeIndex({ name: "posts_title_idx" });
+            expect(
+                diffSnapshots(
+                    withIndexes([
+                        makeIndex({
+                            name: "posts_title_idx",
+                            columns: [],
+                            expression: "lower(title)",
+                        }),
+                    ]),
+                    withIndexes([index]),
+                ).map((o) => o.type),
+            ).toEqual(["dropIndex", "createIndex"]);
+        });
 
         test("renames an index whose name changed but definition didn't", () => {
             expect(
@@ -1209,11 +1221,94 @@ describe("diffSnapshots", () => {
                 ),
             );
             expect(ops.map((o) => o.type)).toEqual([
-                "addColumn",
                 "dropIndex",
+                "addColumn",
                 "dropColumn",
                 "createIndex",
             ]);
+        });
+
+        test("drops an index before altering a column's type, which would rebuild it", () => {
+            const current = withIndexes([
+                makeIndex({
+                    name: "posts_title_idx",
+                    columns: [
+                        indexColumn("title", { opclass: "text_pattern_ops" }),
+                    ],
+                }),
+            ]);
+            const desired: SchemaSnapshot = {
+                ...withIndexes([]),
+                tables: [
+                    makeTable({
+                        name: "posts",
+                        columns: [
+                            textColumn("id"),
+                            { ...textColumn("title"), type: "varchar(100)" },
+                            textColumn("author_id"),
+                        ],
+                        primaryKey: ["id"],
+                    }),
+                ],
+            };
+            expect(diffSnapshots(current, desired).map((o) => o.type)).toEqual([
+                "dropIndex",
+                "alterColumn",
+            ]);
+        });
+
+        test("matches an expression index that Postgres reports as a column with an operator class", () => {
+            const current = withIndexes([
+                makeIndex({
+                    name: "posts_title_trgm",
+                    method: "gin",
+                    columns: [
+                        indexColumn("title", { opclass: "gin_trgm_ops" }),
+                    ],
+                }),
+            ]);
+            const desired = withIndexes([
+                makeIndex({
+                    name: "posts_title_trgm",
+                    method: "gin",
+                    columns: [],
+                    expression: "title gin_trgm_ops",
+                }),
+            ]);
+            expect(diffSnapshots(current, desired)).toEqual([]);
+        });
+
+        test("matches an explicitly named default operator class", () => {
+            const current = withIndexes([
+                makeIndex({
+                    name: "posts_title_idx",
+                    columns: [
+                        indexColumn("title", { defaultOpclass: "text_ops" }),
+                    ],
+                }),
+            ]);
+            const desired = withIndexes([
+                makeIndex({
+                    name: "posts_title_idx",
+                    columns: [indexColumn("title", { opclass: "text_ops" })],
+                }),
+            ]);
+            expect(diffSnapshots(current, desired)).toEqual([]);
+            expect(
+                diffSnapshots(
+                    current,
+                    withIndexes([
+                        makeIndex({
+                            name: "posts_title_idx",
+                            columns: [
+                                indexColumn("title", {
+                                    opclass: "text_pattern_ops",
+                                }),
+                            ],
+                        }),
+                    ]),
+                ),
+            ).toHaveLength(2);
         });
     });
 });

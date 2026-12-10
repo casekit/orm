@@ -1,6 +1,7 @@
 import type {
     ColumnSnapshot,
     ForeignKeySnapshot,
+    IndexColumnSnapshot,
     IndexSnapshot,
     PrimaryKeySnapshot,
     SchemaSnapshot,
@@ -159,6 +160,15 @@ const diffTable = (
         ]),
     );
 
+    // 0. Drop indexes that are gone or have changed. This comes before
+    // altering columns, since a type change rebuilds the table's indexes
+    // and fails if an index's operator class doesn't suit the new type,
+    // and before dropping columns, which would drop the index with them.
+    const indexOps = diffIndexes(current.indexes, desired.indexes);
+    for (const indexName of indexOps.drop) {
+        ops.push({ type: "dropIndex", schema, table, indexName });
+    }
+
     // 1. Add columns
     for (const [name, col] of desiredColMap) {
         if (!currentColMap.has(name)) {
@@ -217,13 +227,6 @@ const diffTable = (
                 constraintName: currentUc.name,
             });
         }
-    }
-
-    // 5b. Drop indexes that are gone or have changed (before dropping
-    // columns, which would drop the index with them)
-    const indexOps = diffIndexes(current.indexes, desired.indexes);
-    for (const indexName of indexOps.drop) {
-        ops.push({ type: "dropIndex", schema, table, indexName });
     }
 
     // 6. Drop columns
@@ -354,21 +357,39 @@ const diffIndexes = (
 
 /**
  * Compare two indexes as far as we can reliably: see diffIndexes.
+ *
+ * If the desired index is an expression index, its key list is only
+ * compared for presence. It may still be a plain column with an operator
+ * class (`title gin_trgm_ops`), which Postgres reports as a column index.
  */
-const sameIndex = (a: IndexSnapshot, b: IndexSnapshot): boolean =>
-    a.method === b.method &&
-    (a.expression === null) === (b.expression === null) &&
-    (a.where === null) === (b.where === null) &&
-    a.columns.length === b.columns.length &&
-    a.columns.every((col, i) => {
-        const other = b.columns[i]!;
-        return (
-            col.column === other.column &&
-            col.order === other.order &&
-            col.nulls === other.nulls &&
-            unqualified(col.opclass) === unqualified(other.opclass)
-        );
-    });
+const sameIndex = (current: IndexSnapshot, desired: IndexSnapshot): boolean => {
+    if (current.method !== desired.method) return false;
+    if ((current.where === null) !== (desired.where === null)) return false;
+    if (desired.expression !== null) return true;
+    if (current.expression !== null) return false;
+    return (
+        current.columns.length === desired.columns.length &&
+        current.columns.every((col, i) => {
+            const other = desired.columns[i]!;
+            return (
+                col.column === other.column &&
+                col.order === other.order &&
+                col.nulls === other.nulls &&
+                sameOpclass(col, other)
+            );
+        })
+    );
+};
+
+/**
+ * Operator classes match if they have the same name, ignoring schema (which
+ * Postgres doesn't report), or if one is left to the default and the other
+ * names the default explicitly.
+ */
+const sameOpclass = (a: IndexColumnSnapshot, b: IndexColumnSnapshot): boolean =>
+    unqualified(a.opclass) === unqualified(b.opclass) ||
+    unqualified(a.opclass ?? a.defaultOpclass ?? null) ===
+        unqualified(b.opclass ?? b.defaultOpclass ?? null);
 
 // Postgres reports operator classes without their schema
 const unqualified = (name: string | null): string | null =>
