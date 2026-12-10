@@ -110,6 +110,18 @@ describe("canonicalType", () => {
         expect(canonicalType('APP."Mood"[]')).toBe('app."Mood"[]');
     });
 
+    test("normalises the modifiers of qualified and quoted types", () => {
+        expect(canonicalType("app.vector( 384 )")).toBe(
+            canonicalType("app.vector(384)"),
+        );
+        expect(canonicalType('"my app"."Vec(tor)"( 3 )')).toBe(
+            '"my app"."Vec(tor)"(3)',
+        );
+        expect(canonicalType('"my app"."Vec(tor)"')).toBe(
+            '"my app"."Vec(tor)"',
+        );
+    });
+
     test("type modifiers still distinguish types", () => {
         expect(canonicalType("vector(384)")).not.toBe(
             canonicalType("vector(512)"),

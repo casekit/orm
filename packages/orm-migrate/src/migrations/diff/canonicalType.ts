@@ -82,9 +82,12 @@ export const canonicalType = (type: string): string => {
 
     // Type modifiers: varchar(50), numeric(10, 2), timestamp(3) with time
     // zone. Only used for comparison, so the modifier goes at the end.
-    const modified = /^([a-z0-9_ ]+?)\s*\(\s*([^)]*?)\s*\)(.*)$/.exec(
-        normalised,
-    );
+    // The name may be schema-qualified and quoted: app.vector(384),
+    // "my schema"."My(Type)"(3).
+    const modified =
+        /^((?:[a-z0-9_ .]|"[^"]*")+?)\s*\(\s*([^)]*?)\s*\)([^"]*)$/.exec(
+            normalised,
+        );
     if (modified) {
         const args = modified[2]!
             .split(",")
