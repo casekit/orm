@@ -274,8 +274,9 @@ fields: {
 ### Custom Types
 
 A type that isn't in the table above needs a `zodSchema`. Write the type
-as you would in `CREATE TABLE`; a type in a schema that isn't on the
-search path needs its schema:
+as Postgres reports it, so that `generate` sees it as unchanged: a type in
+a schema on the search path without its schema (`citext`, not
+`public.citext`), and any other type with it (`app.mood`):
 
 ```typescript
 import { z } from "zod";
