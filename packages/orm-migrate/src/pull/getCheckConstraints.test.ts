@@ -98,6 +98,24 @@ describe("getCheckConstraints", () => {
         ]);
     });
 
+    test("leaves out an inherited check that the child also declares", async () => {
+        // The child's check is merged with the parent's: it's local and
+        // inherited at once, and Postgres won't drop it from the child.
+        await db.query(sql`
+            CREATE TABLE "migrate-get-check-constraints-test"."parent" (
+                "n" integer CONSTRAINT "parent_n_check" CHECK (n > 0)
+            );
+            CREATE TABLE "migrate-get-check-constraints-test"."child" (
+                "n" integer CONSTRAINT "parent_n_check" CHECK (n > 0)
+            ) INHERITS ("migrate-get-check-constraints-test"."parent");
+        `);
+
+        const result = await db.query(getCheckConstraints([schema]));
+        expect(result.map((c) => `${c.table}.${c.name}`)).toEqual([
+            "parent.parent_n_check",
+        ]);
+    });
+
     test("only returns check constraints in the given schemas", async () => {
         await db.query(sql`
             CREATE TABLE "migrate-get-check-constraints-test"."reviews" (

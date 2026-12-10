@@ -16,7 +16,8 @@ export type CheckConstraint = z.infer<typeof CheckConstraintSchema>;
  * Postgres's own deparsed form (pg_get_expr), which usually differs from
  * the text the constraint was created with: Postgres adds parentheses and
  * casts, and rewrites e.g. BETWEEN and IN. Inherited constraints are left
- * out, as they belong to the parent table.
+ * out, as they belong to the parent table, including ones a child also
+ * declares itself (which can't be dropped from the child either).
  */
 export const getCheckConstraints = (schemas: string[]) =>
     sql(CheckConstraintSchema)`
@@ -32,6 +33,7 @@ export const getCheckConstraints = (schemas: string[]) =>
         WHERE
             c.contype = 'c'
             AND c.conislocal
+            AND c.coninhcount = 0
             AND cl.relkind IN ('r', 'p')
             AND n.nspname IN (${schemas})
         ORDER BY
