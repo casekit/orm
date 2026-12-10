@@ -2,6 +2,7 @@ import { mapValues } from "es-toolkit";
 
 import { NormalizedModelDefinition } from "#types/NormalizedModelDefinition.js";
 import { PopulatedModelDefinition } from "#types/PopulatedModelDefinition.js";
+import { normalizeCheckConstraints } from "./normalizeCheckConstraints.js";
 import { normalizeField } from "./normalizeField.js";
 import { normalizeForeignKeys } from "./normalizeForeignKeys.js";
 import { normalizePrimaryKey } from "./normalizePrimaryKey.js";
@@ -20,6 +21,7 @@ export const normalizeModel = (
         primaryKey: normalizePrimaryKey(model),
         uniqueConstraints: normalizeUniqueConstraints(model),
         foreignKeys: normalizeForeignKeys(models, model),
+        checks: normalizeCheckConstraints(model),
         relations: normalizeRelations(models, model),
     };
 };
