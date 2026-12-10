@@ -12,6 +12,14 @@ export const normalizeCheckConstraints = (
                 `Check constraint in model "${model.name}" has no name`,
             );
         }
+        // Postgres truncates longer names, so the name in the database
+        // would never match the model's and every generate would drop and
+        // re-add the check.
+        if (new TextEncoder().encode(check.name).length > 63) {
+            throw new Error(
+                `Check constraint "${check.name}" in model "${model.name}" has a name longer than Postgres's 63-byte limit`,
+            );
+        }
         if (names.has(check.name)) {
             throw new Error(
                 `Duplicate check constraint "${check.name}" in model "${model.name}"`,

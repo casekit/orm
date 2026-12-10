@@ -58,6 +58,23 @@ describe("normalizeCheckConstraints", () => {
         ).toThrow('Check constraint in model "review" has no name');
     });
 
+    test("throws if a name is longer than 63 bytes", () => {
+        // 32 two-byte characters: 32 characters, but 64 bytes
+        const name = "é".repeat(32);
+        expect(() =>
+            normalizeCheckConstraints(
+                modelWithChecks([{ name, expression: sql`rating > 0` }]),
+            ),
+        ).toThrow(/longer than Postgres's 63-byte limit/);
+        expect(() =>
+            normalizeCheckConstraints(
+                modelWithChecks([
+                    { name: "a".repeat(63), expression: sql`rating > 0` },
+                ]),
+            ),
+        ).not.toThrow();
+    });
+
     test("throws if two checks share a name", () => {
         expect(() =>
             normalizeCheckConstraints(
