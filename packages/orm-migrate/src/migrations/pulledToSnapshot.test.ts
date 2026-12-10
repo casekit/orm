@@ -288,6 +288,35 @@ describe("pulledToSnapshot", () => {
         );
     });
 
+    test("converts check constraints", () => {
+        const tables: Table[] = [
+            {
+                schema: "app",
+                name: "reviews",
+                columns: [makeColumn({ column: "rating", type: "smallint" })],
+                primaryKey: null,
+                foreignKeys: [],
+                uniqueConstraints: [],
+                checks: [
+                    {
+                        schema: "app",
+                        table: "reviews",
+                        name: "reviews_rating_check",
+                        expression: "((rating >= 1) AND (rating <= 10))",
+                    },
+                ],
+            },
+        ];
+
+        const snapshot = pulledToSnapshot(tables);
+        expect(snapshot.tables[0]!.checks).toEqual([
+            {
+                name: "reviews_rating_check",
+                expression: "((rating >= 1) AND (rating <= 10))",
+            },
+        ]);
+    });
+
     test("handles table with no primary key", () => {
         const tables: Table[] = [
             {

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
-import { orm } from "@casekit/orm";
+import { orm, sql } from "@casekit/orm";
+import { SQLStatement } from "@casekit/sql";
 
 import { generate } from "./generate.js";
 
@@ -82,5 +83,130 @@ describe("generate only manages tables that have models", () => {
         expect(result?.operations.map((op) => op.type)).toEqual([
             "addForeignKey",
         ]);
+    });
+});
+
+describe("generate with check constraints", () => {
+    const checksSchema = "migrate-generate-checks-test";
+
+    const makeChecksDb = (
+        checks: { name: string; expression: SQLStatement }[],
+        extraFields: Record<string, { type: "smallint" }> = {},
+    ) =>
+        orm({
+            schema: checksSchema,
+            models: {
+                review: {
+                    fields: {
+                        id: { type: "serial", primaryKey: true },
+                        rating: { type: "smallint" },
+                        ...extraFields,
+                    },
+                    checks,
+                },
+            },
+        });
+
+    const withChecksDb = async <T>(
+        db: ReturnType<typeof makeChecksDb>,
+        fn: (db: ReturnType<typeof makeChecksDb>) => Promise<T>,
+    ) => {
+        await db.connect();
+        try {
+            return await fn(db);
+        } finally {
+            await db.close();
+        }
+    };
+
+    const ratingCheck = {
+        name: "review_rating_check",
+        expression: sql`rating BETWEEN 1 AND 10`,
+    };
+
+    beforeEach(async () => {
+        await withChecksDb(makeChecksDb([]), async (db) => {
+            await db.query`DROP SCHEMA IF EXISTS "migrate-generate-checks-test" CASCADE;`;
+        });
+    });
+
+    afterEach(async () => {
+        await withChecksDb(makeChecksDb([]), async (db) => {
+            await db.query`DROP SCHEMA IF EXISTS "migrate-generate-checks-test" CASCADE;`;
+        });
+    });
+
+    const generateAndApply = (db: ReturnType<typeof makeChecksDb>) =>
+        withChecksDb(db, async (db) => {
+            const result = await generate(db);
+            if (result) await db.query(new SQLStatement(result.sql));
+            return result;
+        });
+
+    test("creates a new table's checks, and then sees no changes", async () => {
+        const first = await generateAndApply(makeChecksDb([ratingCheck]));
+        expect(first?.sql).toContain(
+            'CONSTRAINT "review_rating_check" CHECK (rating BETWEEN 1 AND 10)',
+        );
+
+        // Postgres stores the check as ((rating >= 1) AND (rating <= 10)),
+        // which mustn't count as a change.
+        const second = await generateAndApply(makeChecksDb([ratingCheck]));
+        expect(second).toBeNull();
+    });
+
+    test("adds and drops checks on an existing table", async () => {
+        await generateAndApply(makeChecksDb([ratingCheck]));
+
+        const scoreCheck = {
+            name: "review_score_check",
+            expression: sql`score > 0`,
+        };
+        const result = await generateAndApply(
+            makeChecksDb([scoreCheck], { score: { type: "smallint" } }),
+        );
+        expect(result?.operations.map((op) => op.type)).toEqual([
+            "addColumn",
+            "dropCheckConstraint",
+            "addCheckConstraint",
+        ]);
+        expect(result?.warnings.map((w) => w.level)).toEqual(["cautious"]);
+
+        const again = await generateAndApply(
+            makeChecksDb([scoreCheck], { score: { type: "smallint" } }),
+        );
+        expect(again).toBeNull();
+    });
+
+    test("drops a check before dropping the column it uses", async () => {
+        const scoreCheck = {
+            name: "review_score_check",
+            expression: sql`score > 0`,
+        };
+        await generateAndApply(
+            makeChecksDb([scoreCheck], { score: { type: "smallint" } }),
+        );
+
+        // Postgres drops the check with the column, so the DROP CONSTRAINT
+        // has to come first for the migration to apply.
+        const result = await generateAndApply(makeChecksDb([]));
+        expect(result?.operations.map((op) => op.type)).toEqual([
+            "dropCheckConstraint",
+            "dropColumn",
+        ]);
+    });
+
+    test("doesn't see a changed expression under the same name", async () => {
+        await generateAndApply(makeChecksDb([ratingCheck]));
+
+        const result = await generateAndApply(
+            makeChecksDb([
+                {
+                    name: "review_rating_check",
+                    expression: sql`rating BETWEEN 1 AND 5`,
+                },
+            ]),
+        );
+        expect(result).toBeNull();
     });
 });

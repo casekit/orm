@@ -45,6 +45,12 @@ export const createTableSql = (
         )})`;
     }
 
+    for (const check of model.checks) {
+        statement.append`,\n  CONSTRAINT ${sql.ident(check.name)} CHECK (`;
+        statement.push(check.expression);
+        statement.append`)`;
+    }
+
     statement.append`\n);`;
 
     return statement;

@@ -204,6 +204,12 @@ const diffTable = (
         }
     }
 
+    // 5b. Drop check constraints (before dropping columns: Postgres drops a
+    // check along with any column it uses, so a later DROP CONSTRAINT would
+    // fail). Checks are matched by name only, see diffCheckConstraints.
+    const checks = diffCheckConstraints(current, desired);
+    ops.push(...checks.drop);
+
     // 6. Drop columns
     for (const [name] of currentColMap) {
         if (!desiredColMap.has(name)) {
@@ -257,7 +263,48 @@ const diffTable = (
         }
     }
 
+    // 9. Add check constraints (after adding the columns they use)
+    ops.push(...checks.add);
+
     return ops;
+};
+
+/**
+ * Check constraints are matched by name only. Postgres stores a rewritten
+ * form of the expression (extra parentheses and casts, BETWEEN and IN
+ * expanded), so comparing it with the expression in the config would see a
+ * change on every generate. The cost is that changing a check's expression
+ * without renaming it isn't detected: rename the check to change it.
+ */
+const diffCheckConstraints = (
+    current: TableSnapshot,
+    desired: TableSnapshot,
+): {
+    drop: SchemaDiffOperation[];
+    add: SchemaDiffOperation[];
+} => {
+    const { schema, name: table } = desired;
+    const currentNames = new Set((current.checks ?? []).map((c) => c.name));
+    const desiredNames = new Set((desired.checks ?? []).map((c) => c.name));
+
+    return {
+        drop: (current.checks ?? [])
+            .filter((check) => !desiredNames.has(check.name))
+            .map((check) => ({
+                type: "dropCheckConstraint",
+                schema,
+                table,
+                constraintName: check.name,
+            })),
+        add: (desired.checks ?? [])
+            .filter((check) => !currentNames.has(check.name))
+            .map((check) => ({
+                type: "addCheckConstraint",
+                schema,
+                table,
+                check,
+            })),
+    };
 };
 
 const diffColumn = (

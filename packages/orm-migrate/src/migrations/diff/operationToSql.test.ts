@@ -77,6 +77,66 @@ describe("operationToSql", () => {
         expect(sql).toContain('PRIMARY KEY ("id")');
     });
 
+    test("createTable with check constraints", () => {
+        const sql = operationToSql({
+            type: "createTable",
+            table: {
+                schema: "app",
+                name: "reviews",
+                columns: [
+                    {
+                        name: "rating",
+                        type: "smallint",
+                        nullable: false,
+                        default: null,
+                    },
+                ],
+                primaryKey: { name: null, columns: [] },
+                foreignKeys: [],
+                uniqueConstraints: [],
+                checks: [
+                    {
+                        name: "reviews_rating_check",
+                        expression: "rating BETWEEN 1 AND 10",
+                    },
+                ],
+            },
+        }).text;
+        expect(sql).toBe(
+            'CREATE TABLE "app"."reviews" (\n' +
+                '  "rating" smallint NOT NULL,\n' +
+                '  CONSTRAINT "reviews_rating_check" CHECK (rating BETWEEN 1 AND 10)\n' +
+                ");",
+        );
+    });
+
+    test("addCheckConstraint", () => {
+        const sql = operationToSql({
+            type: "addCheckConstraint",
+            schema: "app",
+            table: "reviews",
+            check: {
+                name: "reviews_rating_check",
+                expression: "rating BETWEEN 1 AND 10",
+            },
+        }).text;
+        expect(sql).toBe(
+            'ALTER TABLE "app"."reviews" ADD CONSTRAINT "reviews_rating_check" CHECK (rating BETWEEN 1 AND 10);',
+        );
+    });
+
+    test("dropCheckConstraint", () => {
+        const sql = operationToSql({
+            type: "dropCheckConstraint",
+            schema: "app",
+            table: "reviews",
+            constraintName: "reviews_rating_check",
+        }).text;
+        expect(sql).toBe(
+            'ALTER TABLE "app"."reviews" DROP CONSTRAINT "reviews_rating_check";',
+        );
+    });
+
     test("createTable with column default", () => {
         const sql = operationToSql({
             type: "createTable",
