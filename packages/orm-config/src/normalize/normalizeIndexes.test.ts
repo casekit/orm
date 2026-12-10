@@ -56,20 +56,14 @@ describe("normalizeIndexes", () => {
         ]);
     });
 
-    test("keeps an explicit name, method, opclass, null ordering and where clause", () => {
+    test("keeps an explicit name, method, opclass and where clause", () => {
         const where = sql`deleted_at IS NULL`;
         expect(
             normalize([
                 {
                     name: "activities_title_trgm",
                     using: "GIN",
-                    fields: [
-                        {
-                            field: "title",
-                            opclass: "gin_trgm_ops",
-                            nulls: "first",
-                        },
-                    ],
+                    fields: [{ field: "title", opclass: "gin_trgm_ops" }],
                     where,
                 },
             ]),
@@ -81,7 +75,7 @@ describe("normalizeIndexes", () => {
                     {
                         column: "title",
                         order: "asc",
-                        nulls: "first",
+                        nulls: "last",
                         opclass: "gin_trgm_ops",
                     },
                 ],
@@ -144,6 +138,26 @@ describe("normalizeIndexes", () => {
         expect(() => normalize([{ fields: [] }])).toThrow(
             /has no fields or expression/,
         );
+    });
+
+    test("keeps null ordering for a btree index", () => {
+        expect(
+            normalize([{ fields: [{ field: "title", nulls: "first" }] }])[0]!
+                .columns[0]!.nulls,
+        ).toBe("first");
+    });
+
+    test("rejects order and nulls for methods other than btree", () => {
+        expect(() =>
+            normalize([
+                { using: "gin", fields: [{ field: "title", order: "desc" }] },
+            ]),
+        ).toThrow(/only btree indexes support/);
+        expect(() =>
+            normalize([
+                { using: "hnsw", fields: [{ field: "title", nulls: "last" }] },
+            ]),
+        ).toThrow(/only btree indexes support/);
     });
 
     test("rejects an unknown field", () => {

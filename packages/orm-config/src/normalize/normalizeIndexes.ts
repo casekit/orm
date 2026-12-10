@@ -17,9 +17,17 @@ const OPCLASS = /^[A-Za-z_][A-Za-z0-9_$]*(\.[A-Za-z_][A-Za-z0-9_$]*)?$/;
 
 const normalizeIndexColumn = (
     model: PopulatedModelDefinition,
+    method: string,
     field: IndexFieldDefinition,
 ): NormalizedIndexColumn => {
     const definition = typeof field === "string" ? { field } : field;
+    // Only btree supports ASC/DESC and NULLS FIRST/LAST; Postgres rejects
+    // them for other methods
+    if (method !== "btree" && (definition.order || definition.nulls)) {
+        throw new Error(
+            `Field "${definition.field}" in a ${method} index on model "${model.name}" has an order or nulls option, which only btree indexes support`,
+        );
+    }
     const [column] = getColumns(model, [definition.field]);
     const order = definition.order ?? "asc";
     // Postgres folds unquoted identifiers to lower case, and reports them
@@ -96,7 +104,7 @@ export const normalizeIndex = (
             );
         }
         columns = definition.fields.map((field) =>
-            normalizeIndexColumn(model, field),
+            normalizeIndexColumn(model, method, field),
         );
         name =
             definition.name ??
