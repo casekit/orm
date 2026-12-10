@@ -1,7 +1,7 @@
 import pg, { QueryResultRow } from "pg";
 import * as uuid from "uuid";
 
-import { NormalizedConfig } from "@casekit/orm-config";
+import { NormalizedConfig, isPool } from "@casekit/orm-config";
 import { SQLStatement, sql } from "@casekit/sql";
 
 export class Connection {
@@ -9,6 +9,8 @@ export class Connection {
     protected client: pg.Client | null = null;
     protected pool: pg.Pool | null = null;
     protected poolClient: pg.PoolClient | null = null;
+    /** False when the pool was passed in via config, so we mustn't end it. */
+    protected ownsPool = false;
 
     protected _open = false;
     public get open() {
@@ -27,12 +29,15 @@ export class Connection {
             return;
         }
         try {
-            if (this.config.pool) {
-                this.pool = new pg.Pool(this.config.connection ?? undefined);
+            const connection = this.config.connection;
+            if (isPool(connection)) {
+                this.pool = connection;
+                this.ownsPool = false;
+            } else if (this.config.pool) {
+                this.pool = new pg.Pool(connection ?? undefined);
+                this.ownsPool = true;
             } else {
-                this.client = new pg.Client(
-                    this.config.connection ?? undefined,
-                );
+                this.client = new pg.Client(connection ?? undefined);
                 await this.client.connect();
             }
             this._open = true;
@@ -54,7 +59,7 @@ export class Connection {
             if (this.client) {
                 await this.client.end();
             }
-            if (this.pool) {
+            if (this.pool && this.ownsPool) {
                 await this.pool.end();
             }
             /* v8 ignore next 3 */

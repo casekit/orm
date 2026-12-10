@@ -1,3 +1,4 @@
+export { isPool } from "./isPool.js";
 export { normalizeConfig } from "./normalize/normalizeConfig.js";
 export { normalizeModel } from "./normalize/normalizeModel.js";
 export { normalizeUniqueConstraint } from "./normalize/normalizeUniqueConstraints.js";
