@@ -191,6 +191,54 @@ const user = {
 } as const satisfies ModelDefinition;
 ```
 
+### Indexes
+
+Non-unique indexes go in `indexes`. Each lists its fields, in order, with
+an optional sort order, null ordering and operator class:
+
+```typescript
+import { type ModelDefinition, sql } from "@casekit/orm";
+
+const activity = {
+    fields: {
+        id: { type: "uuid", primaryKey: true },
+        actorId: { type: "uuid" },
+        createdAt: { type: "timestamptz" },
+        title: { type: "text" },
+        embedding: { type: "vector(384)" },
+        deletedAt: { type: "timestamptz", nullable: true },
+    },
+    indexes: [
+        // CREATE INDEX activity_actor_id_created_at_idx
+        //     ON activity (actor_id, created_at DESC)
+        { fields: ["actorId", { field: "createdAt", order: "desc" }] },
+
+        // Index methods other than btree, with an operator class
+        {
+            using: "gin",
+            fields: [{ field: "title", opclass: "gin_trgm_ops" }],
+        },
+        {
+            using: "hnsw",
+            fields: [{ field: "embedding", opclass: "vector_cosine_ops" }],
+        },
+
+        // A partial index
+        { fields: ["actorId"], where: sql`deleted_at IS NULL` },
+
+        // An expression index: the key list as SQL, using column names.
+        // Expression indexes need a name.
+        { name: "activity_lower_title", expression: sql`lower(title)` },
+    ],
+} as const satisfies ModelDefinition;
+```
+
+The default name is `<table>_<column>_..._idx`. Postgres rewrites
+expressions and `WHERE` clauses, so migrations can't tell when you change
+them: rename the index at the same time (see
+[Migrations](../cli/migrations.md#indexes)). Unique indexes are defined with
+`unique` or `uniqueConstraints`, not here.
+
 ### Foreign Keys
 
 Single-column foreign keys:
