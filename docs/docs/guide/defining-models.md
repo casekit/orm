@@ -191,6 +191,43 @@ const user = {
 } as const satisfies ModelDefinition;
 ```
 
+### Check Constraints
+
+Add CHECK constraints with `checks`. Each one needs a name, and an
+expression written with `sql` using column names:
+
+```typescript
+import { sql, type ModelDefinition } from "@casekit/orm";
+
+const review = {
+    fields: {
+        id: { type: "serial", primaryKey: true },
+        rating: { type: "smallint" },
+        status: { type: "text" },
+    },
+    checks: [
+        {
+            name: "review_rating_check",
+            expression: sql`rating BETWEEN 1 AND 10`,
+        },
+        {
+            name: "review_status_check",
+            expression: sql`status IN ('draft', 'published')`,
+        },
+    ],
+} as const satisfies ModelDefinition;
+```
+
+The expression goes into the migration as written, so it can't contain
+parameters: write values inline, or use `sql.literal()` for strings.
+
+Migrations compare checks **by name**. Postgres stores its own rewritten
+form of each expression (`rating BETWEEN 1 AND 10` comes back as
+`((rating >= 1) AND (rating <= 10))`), so the expression in your model
+can't be compared with the one in the database. To change a check's
+expression, give it a new name too: the migration then drops the old check
+and adds the new one.
+
 ### Foreign Keys
 
 Single-column foreign keys:

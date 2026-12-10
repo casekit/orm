@@ -138,6 +138,7 @@ These operations may cause issues on large tables:
 
 - **Adding foreign keys** — Validates all existing rows while holding a lock
 - **Adding unique constraints** — Blocks writes while building the index
+- **Adding check constraints** — Validates all existing rows while holding a lock that blocks reads and writes
 - **Setting NOT NULL** — Scans the entire table while holding a lock
 
 When unsafe operations are detected, you'll be prompted to confirm:
@@ -161,6 +162,20 @@ you're ready to lose the data.
 Foreign keys from your models' tables to tables without models can't be
 declared in a model, so they're left alone too. Add them by hand in a
 migration file.
+
+## Check constraints
+
+Check constraints declared in a model's `checks` are created with the table
+(or added with `ALTER TABLE … ADD CONSTRAINT` on an existing table), and
+checks in the database that aren't declared in the model are dropped. If you
+have hand-written checks on a modelled table, declare them in the model
+before generating, or the migration will drop them. `orm db pull` writes
+them into the models it generates.
+
+Checks are matched **by name only**. Postgres rewrites check expressions
+when it stores them, so comparing expressions would report a change on every
+`generate`. The catch is that editing a check's expression but keeping its
+name isn't detected: rename the check when you change it.
 
 ## Column Renames
 
