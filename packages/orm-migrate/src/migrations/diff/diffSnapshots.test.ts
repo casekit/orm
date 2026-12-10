@@ -933,4 +933,170 @@ describe("diffSnapshots", () => {
             expect(dropTableIdx).toBeLessThan(dropSchemaIdx);
         });
     });
+
+    describe("generated columns", () => {
+        const snapshotWith = (
+            columns: TableSnapshot["columns"],
+            extra: Partial<Parameters<typeof makeTable>[0]> = {},
+        ): SchemaSnapshot => ({
+            schemas: ["app"],
+            extensions: [],
+            tables: [makeTable({ name: "films", columns, ...extra })],
+        });
+        const id = {
+            name: "id",
+            type: "serial",
+            nullable: false,
+            default: null,
+        };
+        const title = {
+            name: "title",
+            type: "text",
+            nullable: false,
+            default: null,
+        };
+        const searchTitle = (expression: string | null, stored = true) => ({
+            name: "search_title",
+            type: "text",
+            nullable: true,
+            default: null,
+            ...(expression !== null && { generated: { expression, stored } }),
+        });
+
+        test("an unchanged generated column produces no operations", () => {
+            const snapshot = snapshotWith([title, searchTitle("lower(title)")]);
+            expect(diffSnapshots(snapshot, snapshot)).toEqual([]);
+        });
+
+        test("a missing generated key means the same as null", () => {
+            const current = snapshotWith([{ ...title, generated: null }]);
+            const desired = snapshotWith([title]);
+            expect(diffSnapshots(current, desired)).toEqual([]);
+        });
+
+        test("adds a generated column", () => {
+            const ops = diffSnapshots(
+                snapshotWith([title]),
+                snapshotWith([title, searchTitle("lower(title)")]),
+            );
+            expect(ops).toEqual([
+                {
+                    type: "addColumn",
+                    schema: "app",
+                    table: "films",
+                    column: searchTitle("lower(title)"),
+                },
+            ]);
+        });
+
+        test.for<[string, string | null, boolean, string | null, boolean]>([
+            [
+                "the expression changes",
+                "lower(title)",
+                true,
+                "upper(title)",
+                true,
+            ],
+            [
+                "stored becomes virtual",
+                "lower(title)",
+                true,
+                "lower(title)",
+                false,
+            ],
+            [
+                "a plain column becomes generated",
+                null,
+                true,
+                "lower(title)",
+                true,
+            ],
+            [
+                "a virtual column becomes plain",
+                "lower(title)",
+                false,
+                null,
+                true,
+            ],
+        ])(
+            "recreates the column when %s",
+            ([, fromExpr, fromStored, toExpr, toStored]) => {
+                const ops = diffSnapshots(
+                    snapshotWith([title, searchTitle(fromExpr, fromStored)]),
+                    snapshotWith([title, searchTitle(toExpr, toStored)]),
+                );
+                expect(ops).toEqual([
+                    {
+                        type: "recreateColumn",
+                        schema: "app",
+                        table: "films",
+                        column: searchTitle(toExpr, toStored),
+                    },
+                ]);
+            },
+        );
+
+        test("a stored generated column becoming plain is altered in place", () => {
+            const ops = diffSnapshots(
+                snapshotWith([title, searchTitle("lower(title)")]),
+                snapshotWith([title, searchTitle(null)]),
+            );
+            expect(ops).toEqual([
+                {
+                    type: "alterColumn",
+                    schema: "app",
+                    table: "films",
+                    column: "search_title",
+                    changes: {
+                        generated: {
+                            from: { expression: "lower(title)", stored: true },
+                            to: null,
+                        },
+                    },
+                },
+            ]);
+        });
+
+        test("constraints on a recreated column are added back, not dropped", () => {
+            const extra = {
+                primaryKey: ["search_title"],
+                uniqueConstraints: [
+                    {
+                        name: "films_search_title_ukey",
+                        columns: ["search_title"],
+                    },
+                    { name: "films_title_ukey", columns: ["title"] },
+                ],
+                foreignKeys: [
+                    {
+                        name: "films_search_title_fkey",
+                        columns: ["search_title"],
+                        referencesSchema: "app",
+                        referencesTable: "titles",
+                        referencesColumns: ["title"],
+                        onDelete: null,
+                        onUpdate: null,
+                    },
+                ],
+            };
+            const ops = diffSnapshots(
+                snapshotWith([id, title, searchTitle("lower(title)")], extra),
+                snapshotWith([id, title, searchTitle("upper(title)")], extra),
+            );
+            expect(ops.map((op) => op.type)).toEqual([
+                "recreateColumn",
+                "alterPrimaryKey",
+                "addForeignKey",
+                "addUniqueConstraint",
+            ]);
+            expect(ops[1]).toMatchObject({
+                oldConstraintName: null,
+                oldColumns: [],
+                newColumns: ["search_title"],
+            });
+            expect(ops[3]).toMatchObject({
+                constraint: { name: "films_search_title_ukey" },
+            });
+        });
+    });
 });

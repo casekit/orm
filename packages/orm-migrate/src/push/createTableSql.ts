@@ -35,6 +35,17 @@ export const createTableSql = (
             }
         }
 
+        if (field.generated) {
+            statement.append` GENERATED ALWAYS AS (`;
+            statement.push(field.generated.expression);
+            statement.append`)`;
+            statement.push(
+                new SQLStatement(
+                    field.generated.stored ? " STORED" : " VIRTUAL",
+                ),
+            );
+        }
+
         if (i < fields.length - 1) statement.append`,\n`;
     });
 

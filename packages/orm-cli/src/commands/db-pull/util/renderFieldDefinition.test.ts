@@ -20,6 +20,7 @@ describe("renderFieldDefinition", () => {
         cardinality: 0,
         size: null,
         isSerial: false,
+        generated: null,
         ...overrides,
     });
 

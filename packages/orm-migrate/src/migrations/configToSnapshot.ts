@@ -2,6 +2,7 @@ import { NormalizedConfig } from "@casekit/orm-config";
 import { SQLStatement } from "@casekit/sql";
 
 import { arrayToSqlArray } from "#push/arrayToSqlArray.js";
+import { normaliseExpression } from "./normaliseExpression.js";
 import type {
     ColumnSnapshot,
     ForeignKeySnapshot,
@@ -64,6 +65,16 @@ export const configToSnapshot = (config: NormalizedConfig): SchemaSnapshot => {
             type: field.type,
             nullable: field.nullable,
             default: serialiseDefault(field.default),
+            // Only set for generated columns, so that snapshots of tables
+            // without any stay as they were.
+            ...(field.generated && {
+                generated: {
+                    expression: normaliseExpression(
+                        field.generated.expression.text,
+                    ),
+                    stored: field.generated.stored,
+                },
+            }),
         }));
 
         const pkColumns = model.primaryKey.map((pk) => pk.column);

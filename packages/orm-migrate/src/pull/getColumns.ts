@@ -17,6 +17,9 @@ export const ColumnSchema = z.object({
     cardinality: z.number(),
     size: z.number().nullable(),
     isSerial: z.boolean(),
+    generated: z
+        .object({ expression: z.string(), stored: z.boolean() })
+        .nullable(),
 });
 
 export type Column = z.infer<typeof ColumnSchema>;
@@ -42,7 +45,14 @@ export const getColumns = (schemas: string[]) =>
             e.udt_schema AS "elementTypeSchema",
             pa.attndims AS cardinality,
             c.character_maximum_length AS "size",
-            COALESCE(seq_owned.is_serial, false) AS "isSerial"
+            COALESCE(seq_owned.is_serial, false) AS "isSerial",
+            CASE
+                WHEN pa.attgenerated = '' THEN NULL
+                ELSE json_build_object(
+                    'expression', c.generation_expression,
+                    'stored', pa.attgenerated = 's'
+                )
+            END AS "generated"
         FROM
             information_schema.tables t
             JOIN information_schema.columns c ON t.table_name = c.table_name

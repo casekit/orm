@@ -1,5 +1,6 @@
 import type { Table } from "#pull.js";
 import type { Extension } from "#pull/getExtensions.js";
+import { normaliseExpression } from "./normaliseExpression.js";
 import type {
     ColumnSnapshot,
     ExtensionSnapshot,
@@ -40,6 +41,14 @@ export const pulledToSnapshot = (
             type: col.isSerial ? serialType(col.type) : columnType(col),
             nullable: col.nullable,
             default: col.isSerial ? null : (col.default ?? null),
+            // Only set for generated columns, so that snapshots of tables
+            // without any stay as they were.
+            ...(col.generated && {
+                generated: {
+                    expression: normaliseExpression(col.generated.expression),
+                    stored: col.generated.stored,
+                },
+            }),
         }));
 
         const primaryKey = {
