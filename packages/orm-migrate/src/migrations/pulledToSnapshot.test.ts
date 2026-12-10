@@ -10,6 +10,9 @@ const makeColumn = (
     table: "users",
     ordinalPosition: 1,
     type: "text",
+    // Most tests only care about types information_schema and format_type
+    // spell the same way.
+    formattedType: overrides.type ?? "text",
     default: null,
     nullable: false,
     udtSchema: "pg_catalog",
@@ -122,8 +125,26 @@ describe("pulledToSnapshot", () => {
                     makeColumn({
                         column: "tags",
                         type: "ARRAY",
+                        formattedType: "text[]",
                         elementType: "text",
                         cardinality: 1,
+                    }),
+                    // format_type writes one [] whatever the dimensions.
+                    makeColumn({
+                        column: "grid",
+                        type: "ARRAY",
+                        formattedType: "integer[]",
+                        elementType: "integer",
+                        cardinality: 2,
+                    }),
+                    // A column created without declared dimensions (e.g. by
+                    // CREATE TABLE AS) has cardinality 0.
+                    makeColumn({
+                        column: "codes",
+                        type: "ARRAY",
+                        formattedType: "character varying(20)[]",
+                        elementType: "character varying",
+                        cardinality: 0,
                     }),
                 ],
                 primaryKey: null,
@@ -133,7 +154,53 @@ describe("pulledToSnapshot", () => {
         ];
 
         const snapshot = pulledToSnapshot(tables);
-        expect(snapshot.tables[0]!.columns[0]!.type).toBe("text[]");
+        expect(snapshot.tables[0]!.columns.map((c) => c.type)).toEqual([
+            "text[]",
+            "integer[][]",
+            "character varying(20)[]",
+        ]);
+    });
+
+    test("types information_schema can't name", () => {
+        const tables: Table[] = [
+            {
+                schema: "app",
+                name: "items",
+                columns: [
+                    makeColumn({
+                        column: "handle",
+                        type: "USER-DEFINED",
+                        formattedType: "citext",
+                    }),
+                    makeColumn({
+                        column: "embedding",
+                        type: "USER-DEFINED",
+                        formattedType: "vector(384)",
+                    }),
+                    makeColumn({
+                        column: "price",
+                        type: "numeric",
+                        formattedType: "numeric(10,2)",
+                    }),
+                    makeColumn({
+                        column: "seen_at",
+                        type: "timestamp with time zone",
+                        formattedType: "timestamp(3) with time zone",
+                    }),
+                ],
+                primaryKey: null,
+                foreignKeys: [],
+                uniqueConstraints: [],
+            },
+        ];
+
+        const snapshot = pulledToSnapshot(tables);
+        expect(snapshot.tables[0]!.columns.map((c) => c.type)).toEqual([
+            "citext",
+            "vector(384)",
+            "numeric(10,2)",
+            "timestamp(3) with time zone",
+        ]);
     });
 
     test("sized character types", () => {
@@ -145,6 +212,7 @@ describe("pulledToSnapshot", () => {
                     makeColumn({
                         column: "code",
                         type: "character varying",
+                        formattedType: "character varying(50)",
                         size: 50,
                     }),
                 ],
@@ -155,7 +223,9 @@ describe("pulledToSnapshot", () => {
         ];
 
         const snapshot = pulledToSnapshot(tables);
-        expect(snapshot.tables[0]!.columns[0]!.type).toBe("varchar(50)");
+        expect(snapshot.tables[0]!.columns[0]!.type).toBe(
+            "character varying(50)",
+        );
     });
 
     test("an unsized character column is bpchar, not char(1)", () => {
@@ -167,9 +237,15 @@ describe("pulledToSnapshot", () => {
                     makeColumn({
                         column: "code",
                         type: "character",
+                        formattedType: "bpchar",
                         size: null,
                     }),
-                    makeColumn({ column: "flag", type: "character", size: 1 }),
+                    makeColumn({
+                        column: "flag",
+                        type: "character",
+                        formattedType: "character(1)",
+                        size: 1,
+                    }),
                 ],
                 primaryKey: null,
                 foreignKeys: [],
@@ -180,7 +256,7 @@ describe("pulledToSnapshot", () => {
         const snapshot = pulledToSnapshot(tables);
         expect(snapshot.tables[0]!.columns.map((c) => c.type)).toEqual([
             "bpchar",
-            "char(1)",
+            "character(1)",
         ]);
     });
 

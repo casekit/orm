@@ -64,6 +64,39 @@ describe("canonicalType", () => {
         expect(canonicalType("character")).toBe(canonicalType("bpchar(1)"));
     });
 
+    test("a bare bit is bit(1)", () => {
+        expect(canonicalType("bit")).toBe(canonicalType("bit(1)"));
+        expect(canonicalType("bit varying")).not.toBe(canonicalType("bit(1)"));
+    });
+
+    test.for([
+        // [as a model might write it, as format_type writes it]
+        ["timestamptz(3)", "timestamp(3) with time zone"],
+        ["timestamp(6)", "timestamp(6) without time zone"],
+        ["time(2)", "time(2) without time zone"],
+        ["timetz(2)", "time(2) with time zone"],
+        ["numeric(10, 2)", "numeric(10,2)"],
+        ["decimal(10,2)", "numeric(10,2)"],
+        ["varchar(20)[]", "character varying(20)[]"],
+        ["char(5)", "character(5)"],
+        ["bit", "bit(1)"],
+        ["varbit(8)", "bit varying(8)"],
+        ["interval day to second(2)", "interval day to second(2)"],
+        ["citext", "citext"],
+        ["vector(384)", "vector(384)"],
+    ])("%s matches format_type's %s", ([model, pulled]) => {
+        expect(canonicalType(model!)).toBe(canonicalType(pulled!));
+    });
+
+    test("type modifiers still distinguish types", () => {
+        expect(canonicalType("vector(384)")).not.toBe(
+            canonicalType("vector(512)"),
+        );
+        expect(canonicalType("timestamptz(3)")).not.toBe(
+            canonicalType("timestamp with time zone"),
+        );
+    });
+
     test("canonicalises array element types and keeps dimensions", () => {
         expect(canonicalType("int4[]")).toBe(canonicalType("integer[]"));
         expect(canonicalType("timestamptz[][]")).toBe(

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { z } from "zod";
 
 import { orm } from "@casekit/orm";
 import { SQLStatement } from "@casekit/sql";
@@ -142,5 +143,98 @@ describe("generate treats type aliases as the same type", () => {
         });
 
         expect((await withAliasDb(generate))?.sql ?? null).toBeNull();
+    });
+});
+
+describe("generate compares the full type of each column", () => {
+    const typesSchema = "migrate-generate-full-types-test";
+
+    const makeTypesDb = () =>
+        orm({
+            schema: typesSchema,
+            models: {
+                thing: {
+                    fields: {
+                        id: { type: "integer", primaryKey: true },
+                        // An extension type: information_schema calls it
+                        // USER-DEFINED.
+                        handle: { type: "citext", zodSchema: z.string() },
+                        // An enum in a schema that isn't on the search
+                        // path, so it has to be qualified.
+                        mood: {
+                            type: '"migrate-generate-full-types-test".mood',
+                            zodSchema: z.enum(["happy", "sad"]),
+                        },
+                        handles: {
+                            type: "citext[]",
+                            zodSchema: z.array(z.string()),
+                        },
+                        // Type modifiers information_schema drops.
+                        price: { type: "numeric(10, 2)" },
+                        seenAt: { column: "seen_at", type: "timestamptz(3)" },
+                        tags: { type: "varchar(20)[]" },
+                        flag: { type: "bit" },
+                        grid: { type: "integer[][]" },
+                    },
+                },
+            },
+        });
+
+    const withTypesDb = async <T>(
+        fn: (db: ReturnType<typeof makeTypesDb>) => Promise<T>,
+    ) => {
+        const conn = makeTypesDb();
+        await conn.connect();
+        try {
+            return await fn(conn);
+        } finally {
+            await conn.close();
+        }
+    };
+
+    const dropSchema = () =>
+        withTypesDb(async (db) => {
+            await db.query`DROP SCHEMA IF EXISTS "migrate-generate-full-types-test" CASCADE;`;
+        });
+
+    beforeEach(async () => {
+        await dropSchema();
+        await withTypesDb(async (db) => {
+            await db.query`CREATE EXTENSION IF NOT EXISTS citext;`;
+            await db.query`CREATE SCHEMA "migrate-generate-full-types-test";`;
+            await db.query`CREATE TYPE "migrate-generate-full-types-test".mood AS ENUM ('happy', 'sad');`;
+        });
+    });
+    afterEach(dropSchema);
+
+    test("a second generate after applying the first finds nothing", async () => {
+        const first = await withTypesDb(generate);
+        expect(first).not.toBeNull();
+
+        await withTypesDb(async (db) => {
+            await db.transact(async (tx) => {
+                await tx.query(new SQLStatement(first!.sql));
+            });
+        });
+
+        expect((await withTypesDb(generate))?.sql ?? null).toBeNull();
+    });
+
+    test("a changed type modifier is still a change", async () => {
+        const first = await withTypesDb(generate);
+        await withTypesDb(async (db) => {
+            await db.transact(async (tx) => {
+                await tx.query(new SQLStatement(first!.sql));
+            });
+            await db.query`ALTER TABLE "migrate-generate-full-types-test"."thing" ALTER COLUMN "price" TYPE numeric(12, 2);`;
+            await db.query`ALTER TABLE "migrate-generate-full-types-test"."thing" ALTER COLUMN "tags" TYPE varchar(30)[];`;
+        });
+
+        const second = await withTypesDb(generate);
+        expect(second?.sql).toContain(
+            `ALTER COLUMN "price" TYPE numeric(10, 2)`,
+        );
+        expect(second?.sql).toContain(`ALTER COLUMN "tags" TYPE varchar(20)[]`);
+        expect(second?.sql).not.toContain(`"handle"`);
     });
 });

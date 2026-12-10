@@ -83,6 +83,9 @@ export const canonicalType = (type: string): string => {
     }
 
     const name = alias(normalised);
-    // A bare char is char(1). Bare bpchar has no limit, so it stays bpchar.
-    return name === "character" ? "character(1)" : name;
+    // A bare char is char(1), and a bare bit is bit(1): format_type spells
+    // them that way. Bare bpchar has no limit, so it stays bpchar.
+    if (name === "character") return "character(1)";
+    if (name === "bit") return "bit(1)";
+    return name;
 };
