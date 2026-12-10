@@ -24,6 +24,7 @@ describe("populateModels", () => {
                 table: "user",
                 primaryKey: null,
                 uniqueConstraints: [],
+                indexes: [],
                 foreignKeys: [],
                 relations: {},
                 fields: {
