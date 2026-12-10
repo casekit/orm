@@ -18,7 +18,6 @@
  * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  */
 import pg from "pg";
-import { format } from "sql-formatter";
 import { ZodType, z } from "zod";
 
 import { interleave } from "@casekit/toolbox";
@@ -218,16 +217,6 @@ export class SQLStatement<
         return this._values.map((v) =>
             v instanceof SQLValueArray ? v.values : v,
         );
-    }
-
-    /**
-     * Get the pretty-printed version of the SQL statement.
-     * We don't automatically apply this for two reasons:
-     * 1. Speed
-     * 2. It increases the potential attack surface area
-     */
-    get pretty() {
-        return format(this.text, { language: "postgresql", tabWidth: 4 });
     }
 
     public append(fragments: TemplateStringsArray, ...values: unknown[]): this {

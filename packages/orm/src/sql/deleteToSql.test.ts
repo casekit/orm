@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import { sql } from "@casekit/sql";
+import { pretty } from "@casekit/sql/pretty";
 import { unindent } from "@casekit/unindent";
 
 import { deleteToSql } from "./deleteToSql.js";
@@ -18,7 +19,7 @@ describe("deleteToSql", () => {
             returning: [],
         });
 
-        expect(statement.pretty).toBe(unindent`
+        expect(pretty(statement)).toBe(unindent`
             DELETE FROM "public"."users" AS "u"
             WHERE
                 id = 1
@@ -41,7 +42,7 @@ describe("deleteToSql", () => {
             ],
         });
 
-        expect(statement.pretty).toBe(unindent`
+        expect(pretty(statement)).toBe(unindent`
             DELETE FROM "public"."users" AS "u"
             WHERE
                 id = 1
@@ -63,7 +64,7 @@ describe("deleteToSql", () => {
             where: sql`id = ${1} AND email LIKE ${"@example.com"}`,
             returning: [],
         });
-        expect(statement.pretty).toBe(unindent`
+        expect(pretty(statement)).toBe(unindent`
             DELETE FROM "public"."users" AS "u"
             WHERE
                 id = $1
@@ -87,7 +88,7 @@ describe("deleteToSql", () => {
                 { name: "email", alias: "u_2", path: ["email"] },
             ],
         });
-        expect(statement.pretty).toBe(unindent`
+        expect(pretty(statement)).toBe(unindent`
             DELETE FROM "public"."users" AS "u"
             WHERE
                 id = 1
