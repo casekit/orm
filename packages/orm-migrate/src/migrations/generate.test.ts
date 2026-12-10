@@ -243,4 +243,19 @@ describe("generate manages indexes", () => {
             ]),
         ).toBeNull();
     });
+
+    test("has nothing to do for key lists Postgres reports differently", async () => {
+        const indexes: ModelDefinition["indexes"] = [
+            // a plain column written as an expression
+            {
+                name: "film_title_trgm",
+                using: "gin",
+                expression: sql`title GIN_TRGM_OPS`,
+            },
+            // the default operator class, named explicitly, in upper case
+            { fields: [{ field: "title", opclass: "TEXT_OPS" }] },
+        ];
+        expect(await migrate(indexes)).not.toBeNull();
+        expect(await migrate(indexes)).toBeNull();
+    });
 });

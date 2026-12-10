@@ -50,6 +50,7 @@ const indexSnapshot = (index: Index): IndexSnapshot => {
                   order: c.order,
                   nulls: c.nulls,
                   opclass: c.opclass,
+                  defaultOpclass: c.defaultOpclass,
               })),
         expression: isExpression
             ? index.columns

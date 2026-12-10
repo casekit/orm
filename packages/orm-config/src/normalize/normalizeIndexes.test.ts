@@ -91,6 +91,18 @@ describe("normalizeIndexes", () => {
         ]);
     });
 
+    test("lower-cases the operator class, as Postgres does", () => {
+        expect(
+            normalize([
+                {
+                    fields: [
+                        { field: "title", opclass: "Public.GIN_TRGM_OPS" },
+                    ],
+                },
+            ])[0]!.columns[0]!.opclass,
+        ).toBe("public.gin_trgm_ops");
+    });
+
     test("normalizes an expression index", () => {
         const expression = sql`lower(title)`;
         expect(

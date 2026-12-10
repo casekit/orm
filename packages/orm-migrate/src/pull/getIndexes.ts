@@ -11,6 +11,8 @@ export const IndexColumnSchema = z.object({
     nulls: z.enum(["first", "last"]),
     /** The operator class, or null if it's the default for the column type. */
     opclass: z.string().nullable(),
+    /** The operator class if it's the default for the column type, or null. */
+    defaultOpclass: z.string().nullable(),
 });
 
 export const IndexSchema = z.object({
@@ -62,7 +64,8 @@ export const getIndexes = (schemas: string[]) =>
                             'definition', pg_get_indexdef(ix.indexrelid, k.n::int, true),
                             'order', CASE WHEN k.option & 1 = 1 THEN 'desc' ELSE 'asc' END,
                             'nulls', CASE WHEN k.option & 2 = 2 THEN 'first' ELSE 'last' END,
-                            'opclass', CASE WHEN opc.opcdefault THEN NULL ELSE opc.opcname END
+                            'opclass', CASE WHEN opc.opcdefault THEN NULL ELSE opc.opcname END,
+                            'defaultOpclass', CASE WHEN opc.opcdefault THEN opc.opcname ELSE NULL END
                         )
                         ORDER BY k.n
                     ),

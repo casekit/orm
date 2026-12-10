@@ -13,6 +13,7 @@ const column = (
     order: "asc",
     nulls: "last",
     opclass: null,
+    defaultOpclass: null,
     ...overrides,
 });
 

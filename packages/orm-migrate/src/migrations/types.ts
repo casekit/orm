@@ -59,6 +59,11 @@ export interface IndexColumnSnapshot {
     nulls: "first" | "last";
     /** The operator class, or null for the column type's default. */
     opclass: string | null;
+    /**
+     * When pulled from the database with the default operator class, that
+     * class's name, so a config naming it explicitly still matches.
+     */
+    defaultOpclass?: string | null;
 }
 
 export interface IndexSnapshot {

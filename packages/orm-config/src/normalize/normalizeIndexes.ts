@@ -22,7 +22,9 @@ const normalizeIndexColumn = (
     const definition = typeof field === "string" ? { field } : field;
     const [column] = getColumns(model, [definition.field]);
     const order = definition.order ?? "asc";
-    const opclass = definition.opclass ?? null;
+    // Postgres folds unquoted identifiers to lower case, and reports them
+    // that way, so do the same or every generate would see a change
+    const opclass = definition.opclass?.toLowerCase() ?? null;
     if (opclass !== null && !OPCLASS.test(opclass)) {
         throw new Error(
             `Invalid operator class "${opclass}" for field "${definition.field}" in an index on model "${model.name}"`,

@@ -73,6 +73,7 @@ describe("getIndexes", () => {
                         order: "asc",
                         nulls: "last",
                         opclass: null,
+                        defaultOpclass: expect.any(String),
                     },
                     {
                         column: "created_at",
@@ -80,6 +81,7 @@ describe("getIndexes", () => {
                         order: "desc",
                         nulls: "first",
                         opclass: null,
+                        defaultOpclass: expect.any(String),
                     },
                     {
                         column: "deleted_at",
@@ -87,6 +89,7 @@ describe("getIndexes", () => {
                         order: "asc",
                         nulls: "first",
                         opclass: null,
+                        defaultOpclass: expect.any(String),
                     },
                 ],
                 where: null,
