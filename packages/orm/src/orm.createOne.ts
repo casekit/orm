@@ -23,7 +23,7 @@ export const createOne = async (
     const statement = createToSql(builder);
 
     config.logger.info("Executing createOne", {
-        sql: statement.pretty,
+        sql: statement.text,
         values: statement.values,
     });
 

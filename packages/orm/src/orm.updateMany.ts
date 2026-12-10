@@ -23,7 +23,7 @@ export const updateMany = async (
     const statement = updateToSql(builder);
 
     config.logger.info("Executing updateMany", {
-        sql: statement.pretty,
+        sql: statement.text,
         values: statement.values,
     });
 

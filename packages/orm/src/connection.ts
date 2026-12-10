@@ -81,7 +81,7 @@ export class Connection {
                 throw new Error("Tried to run query but not connected");
             }
         } catch (e) {
-            this.config.logger.error(`Error running query: ${sql.pretty}`);
+            this.config.logger.error(`Error running query: ${sql.text}`);
             throw e;
         }
     }
