@@ -41,17 +41,9 @@ export const diffSnapshots = (
         }
     }
 
-    // 4. Modified tables (diff columns, constraints)
-    for (const [key, desiredTable] of desiredTables) {
-        const currentTable = currentTables.get(key);
-        if (currentTable) {
-            ops.push(...diffTable(currentTable, desiredTable));
-        }
-    }
-
-    // 4b. Constraints on new tables. These come after every table has
-    // been created and altered, so a foreign key can reference any table
-    // and any unique constraint it depends on already exists.
+    // 3b. Unique constraints on new tables, straight after the tables
+    // exist: a foreign key added to an existing table below may reference
+    // one of these columns, and Postgres needs the unique index first.
     const newTables = [...desiredTables.values()].filter(
         (table) => !currentTables.has(`${table.schema}.${table.name}`),
     );
@@ -65,6 +57,18 @@ export const diffSnapshots = (
             });
         }
     }
+
+    // 4. Modified tables (diff columns, constraints)
+    for (const [key, desiredTable] of desiredTables) {
+        const currentTable = currentTables.get(key);
+        if (currentTable) {
+            ops.push(...diffTable(currentTable, desiredTable));
+        }
+    }
+
+    // 4b. Foreign keys on new tables. These come after every table has
+    // been created and altered, so a foreign key can reference any table
+    // and any unique constraint it depends on already exists.
     for (const table of newTables) {
         for (const foreignKey of table.foreignKeys) {
             ops.push({

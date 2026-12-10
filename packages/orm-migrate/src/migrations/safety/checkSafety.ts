@@ -11,9 +11,11 @@ import type { SafetyWarning } from "./types.js";
 export const checkSafety = (ops: SchemaDiffOperation[]): SafetyWarning[] => {
     const warnings: SafetyWarning[] = [];
 
-    // Constraints added to a table created in the same migration are safe:
-    // the table is empty, so there are no rows to validate or index and no
-    // existing writers to block.
+    // A unique constraint on a table created in the same migration is safe:
+    // the table is empty, so there are no rows to index and no writers to
+    // block. A foreign key is only safe if the table it references is new
+    // too: otherwise adding it takes a SHARE ROW EXCLUSIVE lock on the
+    // existing referenced table, blocking its writers until commit.
     const newTables = new Set(
         ops.flatMap((op) =>
             op.type === "createTable"
@@ -24,9 +26,20 @@ export const checkSafety = (ops: SchemaDiffOperation[]): SafetyWarning[] => {
 
     for (const op of ops) {
         if (
-            (op.type === "addForeignKey" ||
-                op.type === "addUniqueConstraint") &&
+            op.type === "addUniqueConstraint" &&
             newTables.has(tableKey(op.schema, op.table))
+        ) {
+            continue;
+        }
+        if (
+            op.type === "addForeignKey" &&
+            newTables.has(tableKey(op.schema, op.table)) &&
+            newTables.has(
+                tableKey(
+                    op.foreignKey.referencesSchema,
+                    op.foreignKey.referencesTable,
+                ),
+            )
         ) {
             continue;
         }

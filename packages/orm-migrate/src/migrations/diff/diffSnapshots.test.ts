@@ -234,6 +234,66 @@ describe("diffSnapshots", () => {
             });
         });
 
+        test("creates a new table's unique index before an existing table's foreign key to it", () => {
+            const id = {
+                name: "id",
+                type: "uuid",
+                nullable: false,
+                default: null,
+            };
+            const code = {
+                name: "author_code",
+                type: "text",
+                nullable: false,
+                default: null,
+            };
+            const authors = makeTable({
+                name: "authors",
+                columns: [id, { ...code, name: "code" }],
+                primaryKey: ["id"],
+                uniqueConstraints: [
+                    { name: "authors_code_ukey", columns: ["code"] },
+                ],
+            });
+            const booksBefore = makeTable({
+                name: "books",
+                columns: [id, code],
+                primaryKey: ["id"],
+            });
+            const booksAfter = makeTable({
+                name: "books",
+                columns: [id, code],
+                primaryKey: ["id"],
+                foreignKeys: [
+                    {
+                        name: "books_author_code_fkey",
+                        columns: ["author_code"],
+                        referencesSchema: "app",
+                        referencesTable: "authors",
+                        referencesColumns: ["code"],
+                        onDelete: null,
+                        onUpdate: null,
+                    },
+                ],
+            });
+
+            const ops = diffSnapshots(
+                { schemas: ["app"], extensions: [], tables: [booksBefore] },
+                {
+                    schemas: ["app"],
+                    extensions: [],
+                    tables: [booksAfter, authors],
+                },
+            );
+            expect(
+                ops.map((o) => [o.type, "table" in o ? o.table : null]),
+            ).toEqual([
+                ["createTable", authors],
+                ["addUniqueConstraint", "authors"],
+                ["addForeignKey", "books"],
+            ]);
+        });
+
         test("detects dropped table", () => {
             const current: SchemaSnapshot = {
                 schemas: ["app"],
