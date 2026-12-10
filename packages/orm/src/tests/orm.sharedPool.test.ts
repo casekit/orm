@@ -1,5 +1,5 @@
 import pg from "pg";
-import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 
 import { config } from "@casekit/orm-fixtures";
 
@@ -24,26 +24,37 @@ describe("sharing a pg.Pool with the rest of the app", () => {
         await db2.connect();
     });
 
-    test("ORMs using the same pool see each other's committed writes", async () => {
-        try {
-            await db1.createOne("user", {
-                values: {
-                    id: 4242,
-                    name: "Agnès Varda",
-                    email: "agnes@example.com",
-                    role: "user",
-                },
-            });
+    test("ORMs using the same pool run queries and transactions through it", async () => {
+        const query = vi.spyOn(pool, "query");
+        const connect = vi.spyOn(pool, "connect");
 
-            const found = await db2.findOne("user", {
-                select: ["name"],
-                where: { id: 4242 },
-            });
-            expect(found).toEqual({ name: "Agnès Varda" });
-            expect(pool.totalCount).toBeGreaterThan(0);
-        } finally {
-            await db1.deleteMany("user", { where: { id: 4242 } });
-        }
+        await db1.findMany("user", { select: ["id"] });
+        await db2.count("user", {});
+        expect(query).toHaveBeenCalledTimes(2);
+
+        // pool.query checks clients out internally, so only count the
+        // transaction's own checkout
+        connect.mockClear();
+        await db1.transact(
+            async (tx) => {
+                await tx.createOne("user", {
+                    values: {
+                        id: 4242,
+                        name: "Agnès Varda",
+                        email: "agnes@example.com",
+                        role: "user",
+                    },
+                });
+                const found = await tx.findOne("user", {
+                    select: ["name"],
+                    where: { id: 4242 },
+                });
+                expect(found).toEqual({ name: "Agnès Varda" });
+            },
+            { rollback: true },
+        );
+
+        expect(connect).toHaveBeenCalledTimes(1);
     });
 
     test("closing the ORM leaves the pool open for its owner", async () => {
