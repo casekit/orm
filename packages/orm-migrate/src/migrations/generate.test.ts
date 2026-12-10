@@ -196,6 +196,37 @@ describe("generate with check constraints", () => {
         ]);
     });
 
+    test("drops a check before changing the type of the column it uses", async () => {
+        const positive = {
+            name: "review_score_check",
+            expression: sql`score > 0`,
+        };
+        await generateAndApply(
+            makeChecksDb([positive], { score: { type: "smallint" } }),
+        );
+
+        // With the type change first, Postgres would fail re-checking
+        // text > integer.
+        const result = await generateAndApply(
+            orm({
+                schema: checksSchema,
+                models: {
+                    review: {
+                        fields: {
+                            id: { type: "serial", primaryKey: true },
+                            rating: { type: "smallint" },
+                            score: { type: "text" },
+                        },
+                    },
+                },
+            }),
+        );
+        expect(result?.operations.map((op) => op.type)).toEqual([
+            "dropCheckConstraint",
+            "alterColumn",
+        ]);
+    });
+
     test("doesn't see a changed expression under the same name", async () => {
         await generateAndApply(makeChecksDb([ratingCheck]));
 

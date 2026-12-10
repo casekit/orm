@@ -151,6 +151,15 @@ const diffTable = (
         }
     }
 
+    // 1b. Drop check constraints. This comes before altering columns, as a
+    // type change makes Postgres re-check the old expression (which may no
+    // longer make sense for the new type), and before dropping columns, as
+    // Postgres drops a check along with any column it uses, so a later DROP
+    // CONSTRAINT would fail. Checks are matched by name only, see
+    // diffCheckConstraints.
+    const checks = diffCheckConstraints(current, desired);
+    ops.push(...checks.drop);
+
     // 2. Alter columns
     for (const [name, desiredCol] of desiredColMap) {
         const currentCol = currentColMap.get(name);
@@ -203,12 +212,6 @@ const diffTable = (
             });
         }
     }
-
-    // 5b. Drop check constraints (before dropping columns: Postgres drops a
-    // check along with any column it uses, so a later DROP CONSTRAINT would
-    // fail). Checks are matched by name only, see diffCheckConstraints.
-    const checks = diffCheckConstraints(current, desired);
-    ops.push(...checks.drop);
 
     // 6. Drop columns
     for (const [name] of currentColMap) {

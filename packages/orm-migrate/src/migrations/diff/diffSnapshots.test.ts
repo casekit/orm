@@ -1059,6 +1059,19 @@ describe("diffSnapshots", () => {
             ]);
         });
 
+        test("drops checks before altering column types", () => {
+            const ops = diffSnapshots(
+                withChecks([
+                    { name: "reviews_rating_check", expression: "rating > 0" },
+                ]),
+                withChecks([], [{ ...rating, type: "text" }]),
+            );
+            expect(ops.map((o) => o.type)).toEqual([
+                "dropCheckConstraint",
+                "alterColumn",
+            ]);
+        });
+
         test("leaves a new table's checks to createTable", () => {
             const desired = withChecks([
                 { name: "reviews_rating_check", expression: "rating > 0" },
