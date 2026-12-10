@@ -20,10 +20,10 @@ export const makeFactory = <Models extends ModelDefinitions>(
         // as there's no way for us to know how to generate
         // valid ones. This is up to the user to provide.
         const fkOverrides = Object.fromEntries(
-            uniq(model.foreignKeys.flatMap((fk) => fk.fields)).map((fk) => [
-                fk,
-                null,
-            ]),
+            uniq(model.foreignKeys.flatMap((fk) => fk.fields))
+                // Generated columns can't be given a value, even null.
+                .filter((field) => !model.fields[field]?.generated)
+                .map((fk) => [fk, null]),
         );
 
         const fields = Object.entries(model.fields)
