@@ -7,6 +7,7 @@ import { NotFoundError, TooManyRowsError } from "./errors.js";
 import { updateToSql } from "./sql/updateToSql.js";
 import { Middleware } from "./types/Middleware.js";
 import { UpdateParams } from "./types/UpdateParams.js";
+import { logQuery } from "./util/logQuery.js";
 import { rowToObject } from "./util/rowToObject.js";
 
 export const updateOne = async (
@@ -23,10 +24,7 @@ export const updateOne = async (
     const builder = buildUpdate(config, middleware, modelName, query);
     const statement = updateToSql(builder);
 
-    config.logger.info("Executing updateOne", {
-        sql: statement.pretty,
-        values: statement.values,
-    });
+    logQuery(config, "Executing updateOne", statement);
 
     const tx = await conn.startTransaction();
     try {

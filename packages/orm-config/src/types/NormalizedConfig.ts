@@ -13,6 +13,7 @@ export interface NormalizedConfig {
         pg.ConnectionConfig | pg.PoolConfig | pg.PoolOptions | null;
     readonly pool: boolean;
     readonly logger: Logger;
+    readonly logQueryValues: boolean;
     readonly naming: {
         readonly column: (name: string) => string;
         readonly table: (name: string) => string;

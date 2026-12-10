@@ -7,6 +7,7 @@ import { NotFoundError, TooManyRowsError } from "./errors.js";
 import { deleteToSql } from "./sql/deleteToSql.js";
 import { DeleteParams } from "./types/DeleteParams.js";
 import { Middleware } from "./types/Middleware.js";
+import { logQuery } from "./util/logQuery.js";
 import { rowToObject } from "./util/rowToObject.js";
 
 export const deleteOne = async (
@@ -19,10 +20,7 @@ export const deleteOne = async (
     const builder = buildDelete(config, middleware, modelName, query);
     const statement = deleteToSql(builder);
 
-    config.logger.info("Executing deleteOne", {
-        sql: statement.pretty,
-        values: statement.values,
-    });
+    logQuery(config, "Executing deleteOne", statement);
 
     const tx = await conn.startTransaction();
     try {

@@ -28,6 +28,7 @@ describe("normalizeConfig", () => {
         expect(result.connection).toBeNull();
         expect(result.pool).toBe(true);
         expect(result.logger).toBe(defaultLogger);
+        expect(result.logQueryValues).toBe(false);
         expect(typeof result.naming.column).toBe("function");
         expect(typeof result.naming.table).toBe("function");
 
@@ -75,6 +76,7 @@ describe("normalizeConfig", () => {
             },
             pool: true,
             logger: customLogger,
+            logQueryValues: true,
             naming: {
                 column: snakeCase,
                 table: snakeCase,
@@ -89,6 +91,7 @@ describe("normalizeConfig", () => {
         expect(result.connection).toBe(config.connection);
         expect(result.pool).toBe(true);
         expect(result.logger).toBe(customLogger);
+        expect(result.logQueryValues).toBe(true);
         expect(result.naming.column).toBe(snakeCase);
         expect(result.naming.table).toBe(snakeCase);
     });
