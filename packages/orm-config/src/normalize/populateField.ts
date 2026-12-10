@@ -20,12 +20,23 @@ const populateGenerated = (
         );
     }
 
-    return generated instanceof SQLStatement
-        ? { expression: generated, stored: true }
-        : {
-              expression: generated.expression,
-              stored: generated.stored ?? true,
-          };
+    const normalized =
+        generated instanceof SQLStatement
+            ? { expression: generated, stored: true }
+            : {
+                  expression: generated.expression,
+                  stored: generated.stored ?? true,
+              };
+
+    // DDL can't take bind parameters, so an interpolated value would end
+    // up as a bare "$1" in the migration.
+    if (normalized.expression.values.length > 0) {
+        throw new Error(
+            `The generated expression for field "${name}" interpolates values, which DDL can't use. Write constants into the SQL, or use sql.literal() for strings.`,
+        );
+    }
+
+    return normalized;
 };
 
 export const populateField = (

@@ -289,6 +289,31 @@ describe("populateField", () => {
             expect(result.generated).toEqual({ expression, stored: false });
         });
 
+        test("rejects an expression with interpolated values", () => {
+            const suffix = " (film)";
+            expect(() =>
+                populateField(
+                    config,
+                    { type: "text", generated: sql`title || ${suffix}` },
+                    "label",
+                ),
+            ).toThrow(/field "label" interpolates values/);
+        });
+
+        test("accepts sql.literal() in an expression", () => {
+            const result = populateField(
+                config,
+                {
+                    type: "text",
+                    generated: sql`title || ${sql.literal(" (film)")}`,
+                },
+                "label",
+            );
+            expect(result.generated?.expression.text).toBe(
+                "title || ' (film)'",
+            );
+        });
+
         test("rejects a generated column with a default", () => {
             expect(() =>
                 populateField(
