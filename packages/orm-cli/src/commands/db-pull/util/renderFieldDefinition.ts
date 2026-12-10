@@ -55,6 +55,17 @@ export const renderFieldDefinition = (column: Column, table: Table): string => {
         }
     }
 
+    // Generated column. Postgres's own form of the expression is what
+    // generate compares against, so render it as-is.
+    if (column.generated) {
+        const expression = `sql\`${column.generated.expression.replace(/[`\\]|\$\{/g, (m) => `\\${m}`)}\``;
+        parts.push(
+            column.generated.stored
+                ? `generated: ${expression}`
+                : `generated: { expression: ${expression}, stored: false }`,
+        );
+    }
+
     // Foreign key reference (single column)
     const foreignKey = table.foreignKeys.find(
         (fk) =>
