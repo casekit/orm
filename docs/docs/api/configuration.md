@@ -73,6 +73,21 @@ const config = {
 } satisfies Config;
 ```
 
+Or pass an existing `pg.Pool` to share one pool with the rest of your app (for example an auth library that also needs one):
+
+```typescript
+import pg from "pg";
+
+const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+
+const config = {
+    models,
+    connection: pool,
+} satisfies Config;
+```
+
+The ORM uses the pool for queries and transactions, but doesn't own it: `db.close()` leaves the pool open, and you end it yourself with `pool.end()`. A shared pool can't be combined with `pool: false`.
+
 ### pool
 
 Enable connection pooling:
