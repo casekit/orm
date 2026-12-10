@@ -109,7 +109,7 @@ Defines a database column:
 
 ```typescript
 interface FieldDefinition {
-    type: string;              // PostgreSQL type
+    type: string;              // PostgreSQL type (see below)
     column?: string;           // Override column name
     nullable?: boolean;
     default?: unknown;
@@ -120,6 +120,10 @@ interface FieldDefinition {
     provided?: boolean;
 }
 ```
+
+`type` must be a type casekit can parse (`BuiltInFieldType`, e.g. `text`,
+`varchar(50)`, `integer[]`) unless the field has a `zodSchema`, in which
+case any type works (`vector(384)`, `citext`, an enum).
 
 ### FieldName
 

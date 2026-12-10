@@ -56,6 +56,14 @@ fields: {
 | **Binary** | `bytea` |
 | **Arrays** | Any type with `[]` suffix, e.g., `text[]`, `integer[]` |
 
+Type modifiers work as in `CREATE TABLE`: `varchar(50)`, `numeric(10, 2)`,
+`timestamptz(3)`, `varchar(20)[]`. `generate` compares them with what the
+database has, so changing one produces a migration.
+
+Any other type, such as an extension's type, an enum or a domain, works
+too if you give the field a [`zodSchema`](#custom-types), since casekit
+can't guess what its values look like.
+
 ### Column Name Override
 
 Map a field to a different column name:
@@ -262,6 +270,30 @@ fields: {
     },
 }
 ```
+
+### Custom Types
+
+A type that isn't in the table above needs a `zodSchema`. Write the type
+as you would in `CREATE TABLE`; a type in a schema that isn't on the
+search path needs its schema:
+
+```typescript
+import { z } from "zod";
+
+fields: {
+    handle: { type: "citext", zodSchema: z.string() },
+    // pgvector returns vectors as text, e.g. "[1,2,3]"
+    embedding: {
+        type: "vector(384)",
+        zodSchema: z.string().transform((v) => JSON.parse(v) as number[]),
+    },
+    mood: { type: "app.mood", zodSchema: z.enum(["happy", "sad"]) },
+}
+```
+
+Without a `zodSchema`, such a field doesn't typecheck. `generate` doesn't
+create extensions' types, enums or domains for you: create them in a
+migration (or list the extension in the config's `extensions`).
 
 ### Provided Fields
 
