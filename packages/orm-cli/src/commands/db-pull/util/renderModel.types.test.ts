@@ -94,6 +94,7 @@ describe("renderModel - types", () => {
             ],
             foreignKeys: [],
             primaryKey: null,
+            indexes: [],
             uniqueConstraints: [],
         };
 
@@ -187,6 +188,7 @@ describe("renderModel - types", () => {
             ],
             foreignKeys: [],
             primaryKey: null,
+            indexes: [],
             uniqueConstraints: [],
         };
 
@@ -311,6 +313,7 @@ describe("renderModel - types", () => {
             ],
             foreignKeys: [],
             primaryKey: null,
+            indexes: [],
             uniqueConstraints: [],
         };
 
@@ -424,6 +427,7 @@ describe("renderModel - types", () => {
             ],
             foreignKeys: [],
             primaryKey: null,
+            indexes: [],
             uniqueConstraints: [],
         };
 
@@ -517,6 +521,7 @@ describe("renderModel - types", () => {
             ],
             foreignKeys: [],
             primaryKey: null,
+            indexes: [],
             uniqueConstraints: [],
         };
 
@@ -577,6 +582,7 @@ describe("renderModel - types", () => {
             ],
             foreignKeys: [],
             primaryKey: null,
+            indexes: [],
             uniqueConstraints: [],
         };
 
@@ -651,6 +657,7 @@ describe("renderModel - types", () => {
             ],
             foreignKeys: [],
             primaryKey: null,
+            indexes: [],
             uniqueConstraints: [],
         };
 
@@ -710,6 +717,7 @@ describe("renderModel - types", () => {
             ],
             foreignKeys: [],
             primaryKey: null,
+            indexes: [],
             uniqueConstraints: [],
         };
 

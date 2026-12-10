@@ -1,6 +1,7 @@
 import type {
     ColumnSnapshot,
     ForeignKeySnapshot,
+    IndexSnapshot,
     PrimaryKeySnapshot,
     SchemaSnapshot,
     TableSnapshot,
@@ -46,6 +47,20 @@ export const diffSnapshots = (
         const currentTable = currentTables.get(key);
         if (currentTable) {
             ops.push(...diffTable(currentTable, desiredTable));
+        }
+    }
+
+    // 4b. Indexes on new tables. createTable only creates the table itself.
+    for (const [key, table] of desiredTables) {
+        if (!currentTables.has(key)) {
+            for (const index of table.indexes) {
+                ops.push({
+                    type: "createIndex",
+                    schema: table.schema,
+                    table: table.name,
+                    index,
+                });
+            }
         }
     }
 
@@ -204,6 +219,13 @@ const diffTable = (
         }
     }
 
+    // 5b. Drop indexes that are gone or have changed (before dropping
+    // columns, which would drop the index with them)
+    const indexOps = diffIndexes(current.indexes, desired.indexes);
+    for (const indexName of indexOps.drop) {
+        ops.push({ type: "dropIndex", schema, table, indexName });
+    }
+
     // 6. Drop columns
     for (const [name] of currentColMap) {
         if (!desiredColMap.has(name)) {
@@ -257,8 +279,100 @@ const diffTable = (
         }
     }
 
+    // 9. Rename and create indexes
+    for (const { oldName, newName } of indexOps.rename) {
+        ops.push({ type: "renameIndex", schema, table, oldName, newName });
+    }
+    for (const index of indexOps.create) {
+        ops.push({ type: "createIndex", schema, table, index });
+    }
+
     return ops;
 };
+
+/**
+ * Work out which indexes to drop, rename and create.
+ *
+ * Indexes are identified by name. Postgres rewrites expressions and
+ * predicates when it stores them, so these are only compared for
+ * presence: changing an expression index's expression, or a partial
+ * index's predicate, needs a new name too. Everything else (method,
+ * columns, order, nulls, operator classes) is compared exactly, and a
+ * change drops and recreates the index.
+ *
+ * An index whose name has gone, and a new one with the same plain-column
+ * definition, is a rename.
+ */
+const diffIndexes = (
+    current: IndexSnapshot[],
+    desired: IndexSnapshot[],
+): {
+    drop: string[];
+    rename: { oldName: string; newName: string }[];
+    create: IndexSnapshot[];
+} => {
+    const currentByName = new Map(current.map((i) => [i.name, i]));
+    const desiredByName = new Map(desired.map((i) => [i.name, i]));
+
+    const drop: string[] = [];
+    const rename: { oldName: string; newName: string }[] = [];
+    const create: IndexSnapshot[] = [];
+
+    // Indexes whose name is in the DB but not the config: candidates for
+    // a rename, otherwise dropped
+    const unmatched = current.filter((i) => !desiredByName.has(i.name));
+
+    for (const index of desired) {
+        const existing = currentByName.get(index.name);
+        if (existing) {
+            if (!sameIndex(existing, index)) {
+                drop.push(existing.name);
+                create.push(index);
+            }
+            continue;
+        }
+
+        const renamed = unmatched.findIndex(
+            (candidate) =>
+                candidate.expression === null &&
+                index.expression === null &&
+                (candidate.where ?? "") === (index.where ?? "") &&
+                sameIndex(candidate, index),
+        );
+        if (renamed >= 0) {
+            const [candidate] = unmatched.splice(renamed, 1);
+            rename.push({ oldName: candidate!.name, newName: index.name });
+        } else {
+            create.push(index);
+        }
+    }
+
+    drop.push(...unmatched.map((i) => i.name));
+
+    return { drop, rename, create };
+};
+
+/**
+ * Compare two indexes as far as we can reliably: see diffIndexes.
+ */
+const sameIndex = (a: IndexSnapshot, b: IndexSnapshot): boolean =>
+    a.method === b.method &&
+    (a.expression === null) === (b.expression === null) &&
+    (a.where === null) === (b.where === null) &&
+    a.columns.length === b.columns.length &&
+    a.columns.every((col, i) => {
+        const other = b.columns[i]!;
+        return (
+            col.column === other.column &&
+            col.order === other.order &&
+            col.nulls === other.nulls &&
+            unqualified(col.opclass) === unqualified(other.opclass)
+        );
+    });
+
+// Postgres reports operator classes without their schema
+const unqualified = (name: string | null): string | null =>
+    name === null ? null : name.slice(name.lastIndexOf(".") + 1);
 
 const diffColumn = (
     current: ColumnSnapshot,

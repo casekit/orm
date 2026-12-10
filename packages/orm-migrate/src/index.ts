@@ -18,6 +18,8 @@ export type { Table } from "#pull.js";
 export type {
     Column,
     ForeignKey,
+    Index,
+    IndexColumn,
     PrimaryKey,
     UniqueConstraint,
 } from "#pull/index.js";

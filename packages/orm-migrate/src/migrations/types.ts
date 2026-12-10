@@ -21,6 +21,7 @@ export interface TableSnapshot {
     primaryKey: PrimaryKeySnapshot;
     foreignKeys: ForeignKeySnapshot[];
     uniqueConstraints: UniqueConstraintSnapshot[];
+    indexes: IndexSnapshot[];
 }
 
 export interface PrimaryKeySnapshot {
@@ -50,4 +51,30 @@ export interface UniqueConstraintSnapshot {
     columns: string[];
     nullsNotDistinct?: boolean;
     where?: string | null;
+}
+
+export interface IndexColumnSnapshot {
+    column: string;
+    order: "asc" | "desc";
+    nulls: "first" | "last";
+    /** The operator class, or null for the column type's default. */
+    opclass: string | null;
+}
+
+export interface IndexSnapshot {
+    name: string;
+    /** The index method, e.g. "btree" or "gin". */
+    method: string;
+    /** The key columns. Empty for an expression index. */
+    columns: IndexColumnSnapshot[];
+    /**
+     * The key list of an expression index, or null. Postgres rewrites
+     * expressions, so it's only compared for presence, not content.
+     */
+    expression: string | null;
+    /**
+     * The partial index predicate, or null. Like expression, Postgres
+     * rewrites it, so it's only compared for presence, not content.
+     */
+    where: string | null;
 }

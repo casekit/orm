@@ -78,6 +78,17 @@ const checkOperation = (op: SchemaDiffOperation): SafetyWarning[] => {
                 },
             ];
 
+        case "createIndex":
+            return [
+                {
+                    level: "cautious",
+                    operation: op,
+                    message: `Creating index "${op.index.name}" on "${op.schema}"."${op.table}" will block writes while the index is built.`,
+                    suggestion:
+                        "For large tables, consider using CREATE INDEX CONCURRENTLY in a non-transactional migration instead.",
+                },
+            ];
+
         default:
             return [];
     }

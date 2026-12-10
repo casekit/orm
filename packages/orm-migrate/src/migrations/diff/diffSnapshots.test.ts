@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import type { SchemaSnapshot, TableSnapshot } from "../types.js";
+import type { IndexSnapshot, SchemaSnapshot, TableSnapshot } from "../types.js";
 import { diffSnapshots } from "./diffSnapshots.js";
 
 const emptySnapshot: SchemaSnapshot = {
@@ -24,10 +24,55 @@ const makeTable = (
             columns: pkColumns ?? [],
         },
         foreignKeys: [],
+        indexes: [],
         uniqueConstraints: [],
         ...rest,
     };
 };
+
+const textColumn = (name: string) => ({
+    name,
+    type: "text",
+    nullable: false,
+    default: null,
+});
+
+const indexColumn = (
+    column: string,
+    overrides: Partial<IndexSnapshot["columns"][number]> = {},
+) => ({
+    column,
+    order: "asc" as const,
+    nulls: "last" as const,
+    opclass: null,
+    ...overrides,
+});
+
+const makeIndex = (
+    overrides: Partial<IndexSnapshot> & { name: string },
+): IndexSnapshot => ({
+    method: "btree",
+    columns: [indexColumn("title")],
+    expression: null,
+    where: null,
+    ...overrides,
+});
+
+const withIndexes = (
+    indexes: IndexSnapshot[],
+    columns = ["id", "title", "author_id"],
+): SchemaSnapshot => ({
+    schemas: ["app"],
+    extensions: [],
+    tables: [
+        makeTable({
+            name: "posts",
+            columns: columns.map(textColumn),
+            primaryKey: ["id"],
+            indexes,
+        }),
+    ],
+});
 
 describe("diffSnapshots", () => {
     test("returns no operations when snapshots are identical", () => {
@@ -772,6 +817,7 @@ describe("diffSnapshots", () => {
                 tables: [
                     makeTable({
                         name: "activity_field",
+                        indexes: [],
                         uniqueConstraints: [oldUc],
                     }),
                 ],
@@ -782,6 +828,7 @@ describe("diffSnapshots", () => {
                 tables: [
                     makeTable({
                         name: "activity_field",
+                        indexes: [],
                         uniqueConstraints: [newUc],
                     }),
                 ],
@@ -931,6 +978,242 @@ describe("diffSnapshots", () => {
             const dropTableIdx = ops.findIndex((o) => o.type === "dropTable");
             const dropSchemaIdx = ops.findIndex((o) => o.type === "dropSchema");
             expect(dropTableIdx).toBeLessThan(dropSchemaIdx);
+        });
+    });
+
+    describe("indexes", () => {
+        test("creates the indexes of a new table after the table", () => {
+            const desired = withIndexes([
+                makeIndex({ name: "posts_title_idx" }),
+            ]);
+            const ops = diffSnapshots(
+                { ...emptySnapshot, schemas: ["app"] },
+                desired,
+            );
+            expect(ops).toEqual([
+                { type: "createTable", table: desired.tables[0] },
+                {
+                    type: "createIndex",
+                    schema: "app",
+                    table: "posts",
+                    index: desired.tables[0]!.indexes[0],
+                },
+            ]);
+        });
+
+        test("returns no operations for unchanged indexes", () => {
+            const indexes = [
+                makeIndex({
+                    name: "posts_author_id_title_idx",
+                    columns: [
+                        indexColumn("author_id"),
+                        indexColumn("title", { order: "desc", nulls: "first" }),
+                    ],
+                }),
+                makeIndex({
+                    name: "posts_title_trgm",
+                    method: "gin",
+                    columns: [
+                        indexColumn("title", { opclass: "gin_trgm_ops" }),
+                    ],
+                }),
+            ];
+            expect(
+                diffSnapshots(withIndexes(indexes), withIndexes(indexes)),
+            ).toEqual([]);
+        });
+
+        test("doesn't compare the text of expressions and predicates, which Postgres rewrites", () => {
+            const current = withIndexes([
+                makeIndex({
+                    name: "posts_lower_title",
+                    columns: [],
+                    expression: "lower(title)",
+                    where: "(author_id IS NOT NULL)",
+                }),
+            ]);
+            const desired = withIndexes([
+                makeIndex({
+                    name: "posts_lower_title",
+                    columns: [],
+                    expression: 'lower("title")',
+                    where: '"author_id" is not null',
+                }),
+            ]);
+            expect(diffSnapshots(current, desired)).toEqual([]);
+        });
+
+        test("ignores the schema of an operator class", () => {
+            const current = withIndexes([
+                makeIndex({
+                    name: "posts_title_trgm",
+                    method: "gin",
+                    columns: [
+                        indexColumn("title", { opclass: "gin_trgm_ops" }),
+                    ],
+                }),
+            ]);
+            const desired = withIndexes([
+                makeIndex({
+                    name: "posts_title_trgm",
+                    method: "gin",
+                    columns: [
+                        indexColumn("title", {
+                            opclass: "public.gin_trgm_ops",
+                        }),
+                    ],
+                }),
+            ]);
+            expect(diffSnapshots(current, desired)).toEqual([]);
+        });
+
+        test("creates a new index", () => {
+            const index = makeIndex({ name: "posts_title_idx" });
+            expect(
+                diffSnapshots(withIndexes([]), withIndexes([index])),
+            ).toEqual([
+                { type: "createIndex", schema: "app", table: "posts", index },
+            ]);
+        });
+
+        test("drops an index that's no longer defined", () => {
+            expect(
+                diffSnapshots(
+                    withIndexes([makeIndex({ name: "posts_title_idx" })]),
+                    withIndexes([]),
+                ),
+            ).toEqual([
+                {
+                    type: "dropIndex",
+                    schema: "app",
+                    table: "posts",
+                    indexName: "posts_title_idx",
+                },
+            ]);
+        });
+
+        test.each([
+            ["method", { method: "hash" }],
+            ["columns", { columns: [indexColumn("author_id")] }],
+            [
+                "column order",
+                { columns: [indexColumn("title", { order: "desc" })] },
+            ],
+            [
+                "null ordering",
+                { columns: [indexColumn("title", { nulls: "first" })] },
+            ],
+            [
+                "operator class",
+                {
+                    columns: [
+                        indexColumn("title", { opclass: "text_pattern_ops" }),
+                    ],
+                },
+            ],
+            ["predicate (added)", { where: "author_id IS NOT NULL" }],
+            [
+                "kind (columns to expression)",
+                { columns: [], expression: "lower(title)" },
+            ],
+        ] as [string, Partial<IndexSnapshot>][])(
+            "drops and recreates an index whose %s changed",
+            (_, change) => {
+                const index = makeIndex({ name: "posts_title_idx", ...change });
+                expect(
+                    diffSnapshots(
+                        withIndexes([makeIndex({ name: "posts_title_idx" })]),
+                        withIndexes([index]),
+                    ),
+                ).toEqual([
+                    {
+                        type: "dropIndex",
+                        schema: "app",
+                        table: "posts",
+                        indexName: "posts_title_idx",
+                    },
+                    {
+                        type: "createIndex",
+                        schema: "app",
+                        table: "posts",
+                        index,
+                    },
+                ]);
+            },
+        );
+
+        test("renames an index whose name changed but definition didn't", () => {
+            expect(
+                diffSnapshots(
+                    withIndexes([makeIndex({ name: "old_name" })]),
+                    withIndexes([makeIndex({ name: "new_name" })]),
+                ),
+            ).toEqual([
+                {
+                    type: "renameIndex",
+                    schema: "app",
+                    table: "posts",
+                    oldName: "old_name",
+                    newName: "new_name",
+                },
+            ]);
+        });
+
+        test("replaces, rather than renames, an expression index with a new name", () => {
+            const index = makeIndex({
+                name: "new_name",
+                columns: [],
+                expression: "lower(title)",
+            });
+            expect(
+                diffSnapshots(
+                    withIndexes([
+                        makeIndex({
+                            name: "old_name",
+                            columns: [],
+                            expression: "lower(title)",
+                        }),
+                    ]),
+                    withIndexes([index]),
+                ),
+            ).toEqual([
+                {
+                    type: "dropIndex",
+                    schema: "app",
+                    table: "posts",
+                    indexName: "old_name",
+                },
+                { type: "createIndex", schema: "app", table: "posts", index },
+            ]);
+        });
+
+        test("drops an index before dropping its column, and creates one after adding its column", () => {
+            const ops = diffSnapshots(
+                withIndexes(
+                    [
+                        makeIndex({
+                            name: "posts_author_id_idx",
+                            columns: [indexColumn("author_id")],
+                        }),
+                    ],
+                    ["id", "title", "author_id"],
+                ),
+                withIndexes(
+                    [
+                        makeIndex({
+                            name: "posts_editor_id_idx",
+                            columns: [indexColumn("editor_id")],
+                        }),
+                    ],
+                    ["id", "title", "editor_id"],
+                ),
+            );
+            expect(ops.map((o) => o.type)).toEqual([
+                "addColumn",
+                "dropIndex",
+                "dropColumn",
+                "createIndex",
+            ]);
         });
     });
 });

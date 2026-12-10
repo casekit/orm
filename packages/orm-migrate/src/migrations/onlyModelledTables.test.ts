@@ -12,6 +12,7 @@ const table = (
     columns: [],
     primaryKey: { name: null, columns: [] },
     foreignKeys,
+    indexes: [],
     uniqueConstraints: [],
 });
 

@@ -58,6 +58,7 @@ describe("renderModel - relations", () => {
                 },
             ],
             primaryKey: null,
+            indexes: [],
             uniqueConstraints: [],
         };
 
@@ -127,6 +128,7 @@ describe("renderModel - relations", () => {
             ],
             foreignKeys: [],
             primaryKey: null,
+            indexes: [],
             uniqueConstraints: [],
         };
 
@@ -167,6 +169,7 @@ describe("renderModel - relations", () => {
                     },
                 ],
                 primaryKey: null,
+                indexes: [],
                 uniqueConstraints: [],
             },
         ];
@@ -245,6 +248,7 @@ describe("renderModel - relations", () => {
                 },
             ],
             primaryKey: null,
+            indexes: [],
             uniqueConstraints: [],
         };
 
@@ -328,6 +332,7 @@ describe("renderModel - relations", () => {
                 },
             ],
             primaryKey: null,
+            indexes: [],
             uniqueConstraints: [],
         };
 
@@ -381,6 +386,7 @@ describe("renderModel - relations", () => {
             ],
             foreignKeys: [],
             primaryKey: null,
+            indexes: [],
             uniqueConstraints: [],
         };
 
@@ -421,6 +427,7 @@ describe("renderModel - relations", () => {
                     },
                 ],
                 primaryKey: null,
+                indexes: [],
                 uniqueConstraints: [],
             },
         ];
@@ -514,6 +521,7 @@ describe("renderModel - relations", () => {
                 },
             ],
             primaryKey: null,
+            indexes: [],
             uniqueConstraints: [],
         };
 
@@ -655,6 +663,7 @@ describe("renderModel - relations", () => {
                 },
             ],
             primaryKey: null,
+            indexes: [],
             uniqueConstraints: [],
         };
 
@@ -732,6 +741,7 @@ describe("renderModel - relations", () => {
             ],
             foreignKeys: [],
             primaryKey: null,
+            indexes: [],
             uniqueConstraints: [],
         };
 
@@ -799,6 +809,7 @@ describe("renderModel - relations", () => {
                     },
                 ],
                 primaryKey: null,
+                indexes: [],
                 uniqueConstraints: [],
             },
             {
@@ -836,6 +847,7 @@ describe("renderModel - relations", () => {
                     },
                 ],
                 primaryKey: null,
+                indexes: [],
                 uniqueConstraints: [],
             },
         ];
@@ -929,6 +941,7 @@ describe("renderModel - relations", () => {
             ],
             foreignKeys: [],
             primaryKey: null,
+            indexes: [],
             uniqueConstraints: [],
         };
 
