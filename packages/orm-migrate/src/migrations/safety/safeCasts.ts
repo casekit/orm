@@ -9,7 +9,8 @@
  * - int -> bigint
  * - smallint -> int
  * - smallint -> bigint
- * - numeric(a,b) -> numeric(c,d) where c >= a and d >= b
+ * - numeric(a,b) -> numeric(c,b) where c >= a (a scale change rewrites
+ *   the table, and lowering it can lose integer digits)
  * - cidr -> inet
  */
 export const isSafeCast = (from: string, to: string): boolean => {
@@ -17,6 +18,10 @@ export const isSafeCast = (from: string, to: string): boolean => {
     const normTo = normalise(to);
 
     if (normFrom === normTo) return true;
+
+    // The rules below are for scalar types. varchar(20)[] -> text, say,
+    // rewrites every value, so treat any other array change as unsafe.
+    if (normFrom.endsWith("]") || normTo.endsWith("]")) return false;
 
     // varchar(n) -> text
     if (isVarchar(normFrom) && normTo === "text") return true;
@@ -56,7 +61,7 @@ export const isSafeCast = (from: string, to: string): boolean => {
         if (fromParts && toParts) {
             if (
                 toParts.precision >= fromParts.precision &&
-                toParts.scale >= fromParts.scale
+                toParts.scale === fromParts.scale
             ) {
                 return true;
             }
@@ -83,6 +88,8 @@ const normalise = (type: string): string => {
     if (t.startsWith("character varying"))
         return t.replace("character varying", "varchar");
     if (t === "character" || t === "bpchar") return "char";
+    // format_type spells char(n) as character(n)
+    if (t.startsWith("character(")) return t.replace("character", "char");
     if (t === "decimal") return "numeric";
     return t;
 };
@@ -104,10 +111,11 @@ const extractSize = (type: string): number | null => {
 const extractNumericPrecision = (
     type: string,
 ): { precision: number; scale: number } | null => {
-    const match = /\((\d+),\s*(\d+)\)/.exec(type);
+    // numeric(p) is numeric(p,0)
+    const match = /\((\d+)(?:\s*,\s*(\d+))?\)/.exec(type);
     if (!match) return null;
     return {
         precision: parseInt(match[1]!, 10),
-        scale: parseInt(match[2]!, 10),
+        scale: match[2] === undefined ? 0 : parseInt(match[2], 10),
     };
 };

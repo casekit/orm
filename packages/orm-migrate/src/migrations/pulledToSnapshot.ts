@@ -103,38 +103,19 @@ const serialType = (pgType: string): string => {
 };
 
 /**
- * Build the type string for a pulled column, handling arrays and sized types.
+ * The type string for a pulled column. format_type keeps what
+ * information_schema loses (extension types, enums, domains, and type
+ * modifiers such as `numeric(10,2)` or `varchar(20)[]`), so the diff can
+ * compare it with the model's type. It writes every array type with one
+ * `[]`, so the declared dimensions are added back from `cardinality`.
  */
 const columnType = (col: {
-    type: string;
-    elementType: string | null;
+    formattedType: string;
     cardinality: number;
-    size: number | null;
 }): string => {
-    // Array types
-    if (col.type === "ARRAY" && col.elementType) {
-        const base = col.elementType.toLowerCase();
-        return base + "[]".repeat(Math.max(col.cardinality, 1));
+    if (col.formattedType.endsWith("[]")) {
+        const element = col.formattedType.slice(0, -2);
+        return element + "[]".repeat(Math.max(col.cardinality, 1));
     }
-
-    const base = col.type.toLowerCase();
-
-    // Sized character types
-    if (col.size !== null && col.size > 0) {
-        if (
-            base === "character varying" ||
-            base === "varchar" ||
-            base === "character" ||
-            base === "char" ||
-            base === "bpchar"
-        ) {
-            const typeName =
-                base === "character varying" || base === "varchar"
-                    ? "varchar"
-                    : "char";
-            return `${typeName}(${col.size})`;
-        }
-    }
-
-    return base;
+    return col.formattedType;
 };

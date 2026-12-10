@@ -65,6 +65,7 @@ export type DefaultFieldType<DataType extends string> =
                     | `NUMERIC${string}`
                     | `TIME ${string}`
                     | `TIME(${string})`
+                    | `TIMETZ(${string})`
                     | `VARCHAR`
                     | `VARCHAR ${string}`
               ? string

@@ -8,6 +8,15 @@ export const ColumnSchema = z.object({
     column: z.string(),
     ordinalPosition: z.number().nullable(),
     type: z.string(),
+    /**
+     * The type as `format_type` gives it: the name you would write in
+     * `CREATE TABLE`, including extension types (`citext`, `vector(384)`),
+     * enums, domains and type modifiers (`numeric(10,2)`,
+     * `timestamp(3) with time zone`, `character varying(20)[]`), which
+     * information_schema's `data_type` reports as `USER-DEFINED` or drops.
+     * Array types always have a single `[]`: see `cardinality`.
+     */
+    formattedType: z.string(),
     default: z.string().nullable(),
     nullable: z.boolean(),
     udtSchema: z.string(),
@@ -34,6 +43,7 @@ export const getColumns = (schemas: string[]) =>
                 WHEN c.data_type = 'ARRAY' AND c.udt_name LIKE '\_int2vector' THEN 'int2vector[]'
                 ELSE c.data_type
             END AS "type",
+            format_type(pa.atttypid, pa.atttypmod) AS "formattedType",
             c.column_default AS "default",
             c.is_nullable = 'YES' AS "nullable",
             c.udt_schema AS "udtSchema",
