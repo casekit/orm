@@ -2,6 +2,8 @@ import { DeepReadonly } from "ts-essentials";
 import { describe, expectTypeOf, test } from "vitest";
 
 import { Models } from "@casekit/orm-fixtures";
+import { ModelDefinition } from "@casekit/orm-schema";
+import { sql } from "@casekit/sql";
 
 import { CreateValues } from "./CreateValues.js";
 
@@ -76,6 +78,22 @@ describe("CreateValues", () => {
             tags: "not-an-array",
             // @ts-expect-error publishedAt must be Date | null
             deletedAt: "not-a-date",
+        };
+    });
+
+    test("generated fields can't be given a value", () => {
+        const film = {
+            fields: {
+                id: { type: "serial", primaryKey: true },
+                title: { type: "text" },
+                searchTitle: { type: "text", generated: sql`lower(title)` },
+            },
+        } as const satisfies ModelDefinition;
+
+        const _: CreateValues<typeof film> = {
+            title: "Brief Encounter",
+            // @ts-expect-error generated columns can't be written
+            searchTitle: "brief encounter",
         };
     });
 });

@@ -400,6 +400,11 @@ PostgreSQL types supported (with array variants using `[]`):
             },
             provided: true,              // Set by middleware, not required in inserts
         },
+        searchEmail: {
+            type: "text",
+            generated: sql`lower(email_address)`, // GENERATED ALWAYS AS (...) STORED; read-only
+            // or { expression: sql`...`, stored: false } for VIRTUAL (PostgreSQL 18+)
+        },
         data: {
             type: "jsonb",
             zodSchema: z.object({        // Custom Zod validation

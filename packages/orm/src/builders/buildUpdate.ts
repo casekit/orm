@@ -9,6 +9,7 @@ import { UpdateParams } from "#types/UpdateParams.js";
 import { makeTableAlias } from "#util/makeTableAlias.js";
 import { Middleware } from "../types/Middleware.js";
 import { applySetMiddleware } from "../util/applySetMiddleware.js";
+import { assertWritable } from "../util/assertWritable.js";
 import { hasClauses } from "../util/hasClauses.js";
 import { buildWhere } from "./buildWhere.js";
 import { Table, UpdateBuilder } from "./types.js";
@@ -43,6 +44,7 @@ export const buildUpdate = (
         query.set,
     );
 
+    assertWritable(model, Object.keys(processedSet));
     const set = Object.entries(processedSet).map(
         ([field, value]): [string, unknown] => [
             getField(model, field).column,

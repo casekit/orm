@@ -26,6 +26,7 @@ describe("renderModel - relations", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
                 {
                     schema: "public",
@@ -42,6 +43,7 @@ describe("renderModel - relations", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
             ],
             foreignKeys: [
@@ -107,6 +109,7 @@ describe("renderModel - relations", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
                 {
                     schema: "public",
@@ -123,6 +126,7 @@ describe("renderModel - relations", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
             ],
             foreignKeys: [],
@@ -151,6 +155,7 @@ describe("renderModel - relations", () => {
                         cardinality: 0,
                         size: null,
                         isSerial: false,
+                        generated: null,
                     },
                 ],
                 foreignKeys: [
@@ -213,6 +218,7 @@ describe("renderModel - relations", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
                 {
                     schema: "public",
@@ -229,6 +235,7 @@ describe("renderModel - relations", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
             ],
             foreignKeys: [
@@ -296,6 +303,7 @@ describe("renderModel - relations", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
                 {
                     schema: "public",
@@ -312,6 +320,7 @@ describe("renderModel - relations", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
             ],
             foreignKeys: [
@@ -377,6 +386,7 @@ describe("renderModel - relations", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
             ],
             foreignKeys: [],
@@ -405,6 +415,7 @@ describe("renderModel - relations", () => {
                         cardinality: 0,
                         size: null,
                         isSerial: false,
+                        generated: null,
                     },
                 ],
                 foreignKeys: [
@@ -466,6 +477,7 @@ describe("renderModel - relations", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
                 {
                     schema: "public",
@@ -482,6 +494,7 @@ describe("renderModel - relations", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
                 {
                     schema: "public",
@@ -498,6 +511,7 @@ describe("renderModel - relations", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
             ],
             foreignKeys: [
@@ -569,6 +583,7 @@ describe("renderModel - relations", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
                 {
                     schema: "public",
@@ -585,6 +600,7 @@ describe("renderModel - relations", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
                 {
                     schema: "public",
@@ -601,6 +617,7 @@ describe("renderModel - relations", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
                 {
                     schema: "public",
@@ -617,6 +634,7 @@ describe("renderModel - relations", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
             ],
             foreignKeys: [
@@ -728,6 +746,7 @@ describe("renderModel - relations", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
             ],
             foreignKeys: [],
@@ -756,6 +775,7 @@ describe("renderModel - relations", () => {
                         cardinality: 0,
                         size: null,
                         isSerial: false,
+                        generated: null,
                     },
                     {
                         schema: "public",
@@ -772,6 +792,7 @@ describe("renderModel - relations", () => {
                         cardinality: 0,
                         size: null,
                         isSerial: false,
+                        generated: null,
                     },
                 ],
                 foreignKeys: [
@@ -820,6 +841,7 @@ describe("renderModel - relations", () => {
                         cardinality: 0,
                         size: null,
                         isSerial: false,
+                        generated: null,
                     },
                 ],
                 foreignKeys: [
@@ -893,6 +915,7 @@ describe("renderModel - relations", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
                 {
                     schema: "public",
@@ -909,6 +932,7 @@ describe("renderModel - relations", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
                 {
                     schema: "public",
@@ -925,6 +949,7 @@ describe("renderModel - relations", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
             ],
             foreignKeys: [],

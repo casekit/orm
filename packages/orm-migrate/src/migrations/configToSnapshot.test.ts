@@ -241,4 +241,41 @@ describe("configToSnapshot", () => {
         expect(snapshot.schemas).toContain("app");
         expect(snapshot.schemas).toContain("audit");
     });
+
+    test("keeps generated column expressions as written", () => {
+        const db = orm({
+            schema: "app",
+            models: {
+                film: {
+                    fields: {
+                        id: { type: "serial", primaryKey: true },
+                        title: { type: "text" },
+                        searchTitle: {
+                            column: "search_title",
+                            type: "text",
+                            generated: sql` (title || $$  $$) `,
+                        },
+                        upper: {
+                            type: "text",
+                            generated: {
+                                expression: sql`upper(title)`,
+                                stored: false,
+                            },
+                        },
+                    },
+                },
+            },
+        });
+
+        const columns = configToSnapshot(db.config).tables[0]!.columns;
+        expect(columns[1]).not.toHaveProperty("generated");
+        expect(columns[2]!.generated).toEqual({
+            expression: "(title || $$  $$)",
+            stored: true,
+        });
+        expect(columns[3]!.generated).toEqual({
+            expression: "upper(title)",
+            stored: false,
+        });
+    });
 });

@@ -1,4 +1,7 @@
-export type { FieldDefinition } from "./definition/FieldDefinition.js";
+export type {
+    FieldDefinition,
+    GeneratedColumnDefinition,
+} from "./definition/FieldDefinition.js";
 export type { ForeignKeyDefinition } from "./definition/ForeignKeyDefinition.js";
 export type { ModelDefinition } from "./definition/ModelDefinition.js";
 export type { ModelDefinitions } from "./definition/ModelDefinitions.js";
@@ -18,6 +21,7 @@ export type { DefaultFieldType } from "./helper/DefaultFieldType.js";
 export type { FieldName } from "./helper/FieldName.js";
 export type { FieldType } from "./helper/FieldType.js";
 export type { FieldWithDefault } from "./helper/FieldWithDefault.js";
+export type { GeneratedField } from "./helper/GeneratedField.js";
 export type { ModelName } from "./helper/ModelName.js";
 export type { ModelType } from "./helper/ModelType.js";
 export type { NullableField } from "./helper/NullableField.js";
@@ -27,6 +31,7 @@ export type { RelationModel } from "./helper/RelationModel.js";
 export type { RelationName } from "./helper/RelationName.js";
 export type { RequiredField } from "./helper/RequiredField.js";
 export type { SerialField } from "./helper/SerialField.js";
+export type { WritableField } from "./helper/WritableField.js";
 
 export type { Config } from "./Config.js";
 export type { Logger } from "./Logger.js";

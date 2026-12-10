@@ -40,6 +40,14 @@ export const pulledToSnapshot = (
             type: col.isSerial ? serialType(col.type) : columnType(col),
             nullable: col.nullable,
             default: col.isSerial ? null : (col.default ?? null),
+            // Only set for generated columns, so that snapshots of tables
+            // without any stay as they were.
+            ...(col.generated && {
+                generated: {
+                    expression: col.generated.expression,
+                    stored: col.generated.stored,
+                },
+            }),
         }));
 
         const primaryKey = {

@@ -26,6 +26,7 @@ describe("renderModel - basic functionality", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
                 {
                     schema: "public",
@@ -42,6 +43,7 @@ describe("renderModel - basic functionality", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
                 {
                     schema: "public",
@@ -58,6 +60,7 @@ describe("renderModel - basic functionality", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
             ],
             foreignKeys: [],
@@ -100,6 +103,7 @@ describe("renderModel - basic functionality", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
             ],
             foreignKeys: [],
@@ -142,6 +146,7 @@ describe("renderModel - basic functionality", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
                 {
                     schema: "public",
@@ -158,6 +163,7 @@ describe("renderModel - basic functionality", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
             ],
             foreignKeys: [],

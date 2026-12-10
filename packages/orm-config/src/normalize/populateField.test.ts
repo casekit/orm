@@ -2,6 +2,8 @@ import { snakeCase } from "es-toolkit";
 import { describe, expect, test } from "vitest";
 import { ZodType, z } from "zod";
 
+import { sql } from "@casekit/sql";
+
 import { populateField } from "./populateField.js";
 
 describe("populateField", () => {
@@ -31,6 +33,7 @@ describe("populateField", () => {
             unique: false,
             primaryKey: false,
             provided: false,
+            generated: null,
         });
     });
 
@@ -142,6 +145,7 @@ describe("populateField", () => {
             unique: true,
             primaryKey: true,
             provided: true,
+            generated: null,
         });
     });
 
@@ -171,6 +175,7 @@ describe("populateField", () => {
             unique: false,
             primaryKey: false,
             provided: false,
+            generated: null,
         });
     });
 
@@ -248,6 +253,81 @@ describe("populateField", () => {
             model: "user",
             field: "id",
             onDelete: "CASCADE",
+        });
+    });
+
+    describe("generated columns", () => {
+        const config = { models: {} };
+
+        test("a bare expression is a stored generated column", () => {
+            const expression = sql`lower(title)`;
+            const result = populateField(
+                config,
+                { type: "text", generated: expression },
+                "searchTitle",
+            );
+            expect(result.generated).toEqual({ expression, stored: true });
+        });
+
+        test("the long form defaults to stored", () => {
+            const expression = sql`lower(title)`;
+            const result = populateField(
+                config,
+                { type: "text", generated: { expression } },
+                "searchTitle",
+            );
+            expect(result.generated).toEqual({ expression, stored: true });
+        });
+
+        test("the long form can ask for a virtual column", () => {
+            const expression = sql`lower(title)`;
+            const result = populateField(
+                config,
+                { type: "text", generated: { expression, stored: false } },
+                "searchTitle",
+            );
+            expect(result.generated).toEqual({ expression, stored: false });
+        });
+
+        test("rejects an expression with interpolated values", () => {
+            const suffix = " (film)";
+            expect(() =>
+                populateField(
+                    config,
+                    { type: "text", generated: sql`title || ${suffix}` },
+                    "label",
+                ),
+            ).toThrow(/field "label" interpolates values/);
+        });
+
+        test("accepts sql.literal() in an expression", () => {
+            const result = populateField(
+                config,
+                {
+                    type: "text",
+                    generated: sql`title || ${sql.literal(" (film)")}`,
+                },
+                "label",
+            );
+            expect(result.generated?.expression.text).toBe(
+                "title || ' (film)'",
+            );
+        });
+
+        test("rejects a generated column with a default", () => {
+            expect(() =>
+                populateField(
+                    config,
+                    {
+                        type: "text",
+                        generated: sql`lower(title)`,
+                        default: "x",
+                    },
+                    "searchTitle",
+                ),
+            ).toThrow(
+                `Field "searchTitle" is generated, so it can't also have a default`,
+            );
         });
     });
 });

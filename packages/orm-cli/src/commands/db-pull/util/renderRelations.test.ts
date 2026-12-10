@@ -20,6 +20,7 @@ describe("renderRelations", () => {
         cardinality: 0,
         size: null,
         isSerial: false,
+        generated: null,
     });
 
     const createForeignKey = (overrides: Partial<ForeignKey>): ForeignKey => ({

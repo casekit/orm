@@ -212,6 +212,7 @@ When creating records, the ORM knows which fields are required based on your mod
 - Fields with a `default` value are optional
 - Serial fields are optional (auto-generated)
 - Fields with `provided: true` are optional (set by middleware)
+- Fields with `generated` can't be given a value at all (computed by Postgres)
 - All other fields are required
 
 ```typescript

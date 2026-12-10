@@ -20,6 +20,7 @@ describe("renderFieldDefinition", () => {
         cardinality: 0,
         size: null,
         isSerial: false,
+        generated: null,
         ...overrides,
     });
 
@@ -242,5 +243,40 @@ describe("renderFieldDefinition", () => {
         const table = createTable();
 
         expect(renderFieldDefinition(column, table)).toBe('{ type: "text[]" }');
+    });
+
+    it("renders stored generated columns", () => {
+        const column = createColumn({
+            column: "search_title",
+            nullable: true,
+            generated: { expression: "lower(title)", stored: true },
+        });
+
+        expect(renderFieldDefinition(column, createTable())).toBe(
+            '{ column: "search_title", type: "text", nullable: true, generated: sql`lower(title)` }',
+        );
+    });
+
+    it("renders virtual generated columns", () => {
+        const column = createColumn({
+            column: "total",
+            type: "integer",
+            generated: { expression: "(a + b)", stored: false },
+        });
+
+        expect(renderFieldDefinition(column, createTable())).toBe(
+            '{ type: "integer", generated: { expression: sql`(a + b)`, stored: false } }',
+        );
+    });
+
+    it("escapes backticks in generated expressions", () => {
+        const column = createColumn({
+            column: "odd",
+            generated: { expression: "'`${x}'", stored: true },
+        });
+
+        expect(renderFieldDefinition(column, createTable())).toBe(
+            "{ type: \"text\", generated: sql`'\\`\\${x}'` }",
+        );
     });
 });

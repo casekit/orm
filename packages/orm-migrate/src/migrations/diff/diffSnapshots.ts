@@ -1,6 +1,8 @@
+import { normaliseExpression } from "../normaliseExpression.js";
 import type {
     ColumnSnapshot,
     ForeignKeySnapshot,
+    GeneratedColumnSnapshot,
     PrimaryKeySnapshot,
     SchemaSnapshot,
     TableSnapshot,
@@ -144,17 +146,31 @@ const diffTable = (
         ]),
     );
 
-    // 1. Add columns
-    for (const [name, col] of desiredColMap) {
-        if (!currentColMap.has(name)) {
-            ops.push({ type: "addColumn", schema, table, column: col });
-        }
+    // 1. Add columns. New generated columns wait until after the other
+    // columns have been added and altered (step 2b), as their expressions
+    // may use them.
+    const addedColumns = [...desiredColMap.values()].filter(
+        (col) => !currentColMap.has(col.name),
+    );
+    for (const col of addedColumns.filter((col) => !col.generated)) {
+        ops.push({ type: "addColumn", schema, table, column: col });
     }
 
-    // 2. Alter columns
+    // 2. Alter columns. A change to how a column is generated usually
+    // means dropping and re-adding it, which also drops the constraints
+    // on it, so remember which columns those are.
+    const recreated = new Set<string>();
     for (const [name, desiredCol] of desiredColMap) {
         const currentCol = currentColMap.get(name);
-        if (currentCol) {
+        if (currentCol && needsRecreate(currentCol, desiredCol)) {
+            recreated.add(name);
+            ops.push({
+                type: "recreateColumn",
+                schema,
+                table,
+                column: desiredCol,
+            });
+        } else if (currentCol) {
             const changes = diffColumn(currentCol, desiredCol);
             if (changes) {
                 ops.push({
@@ -168,14 +184,39 @@ const diffTable = (
         }
     }
 
+    // 2b. Add generated columns
+    for (const col of addedColumns.filter((col) => col.generated)) {
+        ops.push({ type: "addColumn", schema, table, column: col });
+    }
+
+    // Dropping a column drops the primary key, foreign keys and unique
+    // constraints that use it. Forget them, so that they're added back
+    // below rather than dropped a second time.
+    const touchesRecreated = (columns: string[]) =>
+        columns.some((c) => recreated.has(c));
+    for (const [key, fk] of currentFkMap) {
+        if (touchesRecreated(fk.columns)) currentFkMap.delete(key);
+    }
+    // A unique index can also use the column only in its WHERE clause.
+    // Matching that by name can give false positives, so those are also
+    // dropped explicitly (DROP INDEX IF EXISTS, harmless if the column
+    // drop already took them) before being added back.
+    const invalidatedUcs: UniqueConstraintSnapshot[] = [];
+    for (const [key, uc] of currentUcMap) {
+        if (touchesRecreated(uc.columns)) {
+            currentUcMap.delete(key);
+        } else if ([...recreated].some((c) => mentionsColumn(uc.where, c))) {
+            currentUcMap.delete(key);
+            invalidatedUcs.push(uc);
+        }
+    }
+    const currentPrimaryKey = touchesRecreated(current.primaryKey.columns)
+        ? { name: null, columns: [] }
+        : current.primaryKey;
+
     // 3. Alter primary key
     ops.push(
-        ...diffPrimaryKey(
-            schema,
-            table,
-            current.primaryKey,
-            desired.primaryKey,
-        ),
+        ...diffPrimaryKey(schema, table, currentPrimaryKey, desired.primaryKey),
     );
 
     // 4. Drop foreign keys (before dropping columns they may reference)
@@ -202,6 +243,15 @@ const diffTable = (
                 constraintName: currentUc.name,
             });
         }
+    }
+
+    for (const uc of invalidatedUcs) {
+        ops.push({
+            type: "dropUniqueConstraint",
+            schema,
+            table,
+            constraintName: uc.name,
+        });
     }
 
     // 6. Drop columns
@@ -282,7 +332,51 @@ const diffColumn = (
         hasChanges = true;
     }
 
+    // needsRecreate has already handled every other generation change.
+    if (current.generated && !desired.generated) {
+        changes.generated = { from: current.generated, to: null };
+        hasChanges = true;
+    }
+
     return hasChanges ? changes : null;
+};
+
+/**
+ * Does a SQL condition mention the column, bare or quoted? May match a
+ * string literal or another table's column of the same name.
+ */
+const mentionsColumn = (
+    condition: string | null | undefined,
+    column: string,
+): boolean => {
+    if (!condition) return false;
+    const escaped = column.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(`(^|[^\\w"])"?${escaped}"?([^\\w"]|$)`).test(condition);
+};
+
+const sameGenerated = (
+    a: GeneratedColumnSnapshot | null | undefined,
+    b: GeneratedColumnSnapshot | null | undefined,
+): boolean =>
+    (a ?? null) === (b ?? null) ||
+    (!!a &&
+        !!b &&
+        normaliseExpression(a.expression) ===
+            normaliseExpression(b.expression) &&
+        a.stored === b.stored);
+
+/**
+ * Does changing `current` into `desired` need the column dropped and added
+ * again? That's any change to how it's generated, except a stored
+ * generated column becoming a plain one: DROP EXPRESSION does that in
+ * place and keeps the data.
+ */
+const needsRecreate = (
+    current: ColumnSnapshot,
+    desired: ColumnSnapshot,
+): boolean => {
+    if (sameGenerated(current.generated, desired.generated)) return false;
+    return !(current.generated?.stored && !desired.generated);
 };
 
 const diffPrimaryKey = (

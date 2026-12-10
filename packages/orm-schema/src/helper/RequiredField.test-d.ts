@@ -1,5 +1,7 @@
 import { describe, expectTypeOf, test } from "vitest";
 
+import { sql } from "@casekit/sql";
+
 import type { ModelDefinition } from "../definition/ModelDefinition.js";
 import type { RequiredField } from "./RequiredField.js";
 
@@ -48,5 +50,18 @@ describe("RequiredField", () => {
         expectTypeOf<RequiredField<typeof user>>().toEqualTypeOf<
             "name" | "score"
         >();
+    });
+
+    test("excludes generated fields", () => {
+        const film = {
+            fields: {
+                id: { type: "serial" },
+                title: { type: "text" },
+                year: { type: "integer", nullable: true },
+                searchTitle: { type: "text", generated: sql`lower(title)` },
+            },
+        } as const satisfies ModelDefinition;
+
+        expectTypeOf<RequiredField<typeof film>>().toEqualTypeOf<"title">();
     });
 });
