@@ -3,7 +3,10 @@ import { z } from "zod";
 import { sql } from "@casekit/orm";
 
 export const IndexColumnSchema = z.object({
-    /** The column name, or null if this key is an expression. */
+    /**
+     * The column name, or null if this key is an expression or has a
+     * collation other than the column's, which a field can't express.
+     */
     column: z.string().nullable(),
     /** The column or expression as Postgres writes it in the definition. */
     definition: z.string(),
@@ -38,7 +41,8 @@ export type Index = z.infer<typeof IndexSchema>;
  * between. Here pg_get_indexdef() only runs on the rows returned.
  *
  * Only key columns are returned, not INCLUDE columns. indoption bit 0 is
- * DESC and bit 1 is NULLS FIRST.
+ * DESC and bit 1 is NULLS FIRST. A key with its own collation is returned
+ * like an expression, so db pull renders it with its full key list.
  */
 export const getIndexes = (schemas: string[]) =>
     sql(IndexSchema)`
@@ -60,7 +64,10 @@ export const getIndexes = (schemas: string[]) =>
                 SELECT COALESCE(
                     json_agg(
                         json_build_object(
-                            'column', a.attname,
+                            'column', CASE
+                                WHEN k.coll <> 0 AND k.coll <> a.attcollation THEN NULL
+                                ELSE a.attname
+                            END,
                             'definition', pg_get_indexdef(ix.indexrelid, k.n::int, true),
                             'order', CASE WHEN k.option & 1 = 1 THEN 'desc' ELSE 'asc' END,
                             'nulls', CASE WHEN k.option & 2 = 2 THEN 'first' ELSE 'last' END,
@@ -74,8 +81,9 @@ export const getIndexes = (schemas: string[]) =>
                 FROM unnest(
                     ix.indkey::int2[],
                     ix.indclass::oid[],
-                    ix.indoption::int2[]
-                ) WITH ORDINALITY AS k(attnum, opclass, option, n)
+                    ix.indoption::int2[],
+                    ix.indcollation::oid[]
+                ) WITH ORDINALITY AS k(attnum, opclass, option, coll, n)
                 JOIN pg_opclass opc ON opc.oid = k.opclass
                 LEFT JOIN pg_attribute a ON a.attrelid = ix.indrelid
                     AND a.attnum = k.attnum

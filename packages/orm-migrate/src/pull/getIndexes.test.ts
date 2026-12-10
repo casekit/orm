@@ -155,6 +155,20 @@ describe("getIndexes", () => {
         ]);
     });
 
+    test("returns a key with its own collation like an expression", async () => {
+        await db.query(
+            sql`CREATE INDEX "films_title_c" ON "migrate-get-indexes-test"."films" ("title" COLLATE "C", "actor_id");`,
+        );
+        const result = await db.query(getIndexes([schema]));
+        expect(result[0]!.definition).toContain(
+            '(title COLLATE "C", actor_id)',
+        );
+        expect(result[0]!.columns).toEqual([
+            expect.objectContaining({ column: null, definition: "title" }),
+            expect.objectContaining({ column: "actor_id" }),
+        ]);
+    });
+
     test("only returns indexes in the given schemas", async () => {
         await db.query(
             sql`CREATE INDEX "films_actor_id_idx" ON "migrate-get-indexes-test"."films" ("actor_id");`,
