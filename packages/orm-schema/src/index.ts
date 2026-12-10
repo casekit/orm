@@ -1,5 +1,11 @@
 export type { FieldDefinition } from "./definition/FieldDefinition.js";
 export type { ForeignKeyDefinition } from "./definition/ForeignKeyDefinition.js";
+export type {
+    ExpressionIndexDefinition,
+    FieldsIndexDefinition,
+    IndexDefinition,
+    IndexFieldDefinition,
+} from "./definition/IndexDefinition.js";
 export type { ModelDefinition } from "./definition/ModelDefinition.js";
 export type { ModelDefinitions } from "./definition/ModelDefinitions.js";
 export type { OperatorDefinitions } from "./definition/OperatorDefinitions.js";

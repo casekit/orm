@@ -15,6 +15,8 @@ export type {
     Config,
     FieldDefinition,
     ForeignKeyDefinition,
+    IndexDefinition,
+    IndexFieldDefinition,
     ModelDefinition,
     ModelDefinitions,
     ModelType,

@@ -43,6 +43,7 @@ describe("pulledToSnapshot", () => {
                     columns: ["id"],
                 },
                 foreignKeys: [],
+                indexes: [],
                 uniqueConstraints: [],
             },
         ];
@@ -75,6 +76,7 @@ describe("pulledToSnapshot", () => {
                 ],
                 primaryKey: null,
                 foreignKeys: [],
+                indexes: [],
                 uniqueConstraints: [],
             },
         ];
@@ -104,6 +106,7 @@ describe("pulledToSnapshot", () => {
                 ],
                 primaryKey: null,
                 foreignKeys: [],
+                indexes: [],
                 uniqueConstraints: [],
             },
         ];
@@ -128,6 +131,7 @@ describe("pulledToSnapshot", () => {
                 ],
                 primaryKey: null,
                 foreignKeys: [],
+                indexes: [],
                 uniqueConstraints: [],
             },
         ];
@@ -150,6 +154,7 @@ describe("pulledToSnapshot", () => {
                 ],
                 primaryKey: null,
                 foreignKeys: [],
+                indexes: [],
                 uniqueConstraints: [],
             },
         ];
@@ -178,6 +183,7 @@ describe("pulledToSnapshot", () => {
                         onUpdate: null,
                     },
                 ],
+                indexes: [],
                 uniqueConstraints: [],
             },
         ];
@@ -216,6 +222,7 @@ describe("pulledToSnapshot", () => {
                         onUpdate: null,
                     },
                 ],
+                indexes: [],
                 uniqueConstraints: [],
             },
         ];
@@ -235,6 +242,7 @@ describe("pulledToSnapshot", () => {
                 columns: [makeColumn({ column: "email", type: "text" })],
                 primaryKey: null,
                 foreignKeys: [],
+                indexes: [],
                 uniqueConstraints: [
                     {
                         schema: "app",
@@ -268,6 +276,7 @@ describe("pulledToSnapshot", () => {
                 columns: [makeColumn({ column: "email", type: "text" })],
                 primaryKey: null,
                 foreignKeys: [],
+                indexes: [],
                 uniqueConstraints: [
                     {
                         schema: "app",
@@ -288,6 +297,95 @@ describe("pulledToSnapshot", () => {
         );
     });
 
+    test("converts indexes", () => {
+        const index = {
+            schema: "app",
+            table: "users",
+            method: "btree",
+            definition: "CREATE INDEX ...",
+            valid: true,
+        };
+        const tables: Table[] = [
+            {
+                schema: "app",
+                name: "users",
+                columns: [makeColumn({ column: "email", type: "text" })],
+                primaryKey: null,
+                foreignKeys: [],
+                uniqueConstraints: [],
+                indexes: [
+                    {
+                        ...index,
+                        name: "users_email_idx",
+                        columns: [
+                            {
+                                column: "email",
+                                definition: "email",
+                                order: "desc",
+                                nulls: "first",
+                                opclass: "text_pattern_ops",
+                                defaultOpclass: null,
+                            },
+                        ],
+                        where: "((deleted_at IS NULL) AND (email <> ''::text))",
+                    },
+                    {
+                        ...index,
+                        name: "users_lower_email",
+                        method: "gin",
+                        columns: [
+                            {
+                                column: "id",
+                                definition: "id",
+                                order: "asc",
+                                nulls: "last",
+                                opclass: null,
+                                defaultOpclass: "int4_ops",
+                            },
+                            {
+                                column: null,
+                                definition: "lower(email)",
+                                order: "asc",
+                                nulls: "last",
+                                opclass: "gin_trgm_ops",
+                                defaultOpclass: null,
+                            },
+                        ],
+                        where: "(a) OR (b)",
+                        valid: false,
+                    },
+                ],
+            },
+        ];
+
+        const snapshot = pulledToSnapshot(tables);
+        expect(snapshot.tables[0]!.indexes).toEqual([
+            {
+                name: "users_email_idx",
+                method: "btree",
+                columns: [
+                    {
+                        column: "email",
+                        order: "desc",
+                        nulls: "first",
+                        opclass: "text_pattern_ops",
+                        defaultOpclass: null,
+                    },
+                ],
+                expression: null,
+                where: "(deleted_at IS NULL) AND (email <> ''::text)",
+            },
+            {
+                name: "users_lower_email",
+                method: "gin",
+                columns: [],
+                expression: "id, lower(email) gin_trgm_ops",
+                where: "(a) OR (b)",
+                invalid: true,
+            },
+        ]);
+    });
+
     test("handles table with no primary key", () => {
         const tables: Table[] = [
             {
@@ -296,6 +394,7 @@ describe("pulledToSnapshot", () => {
                 columns: [makeColumn({ column: "message", type: "text" })],
                 primaryKey: null,
                 foreignKeys: [],
+                indexes: [],
                 uniqueConstraints: [],
             },
         ];
@@ -321,6 +420,7 @@ describe("pulledToSnapshot", () => {
                 ],
                 primaryKey: null,
                 foreignKeys: [],
+                indexes: [],
                 uniqueConstraints: [],
             },
         ];
@@ -337,6 +437,7 @@ describe("pulledToSnapshot", () => {
                 columns: [],
                 primaryKey: null,
                 foreignKeys: [],
+                indexes: [],
                 uniqueConstraints: [],
             },
             {
@@ -345,6 +446,7 @@ describe("pulledToSnapshot", () => {
                 columns: [],
                 primaryKey: null,
                 foreignKeys: [],
+                indexes: [],
                 uniqueConstraints: [],
             },
         ];

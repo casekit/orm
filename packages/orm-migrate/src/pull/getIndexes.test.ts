@@ -1,0 +1,180 @@
+import {
+    afterAll,
+    afterEach,
+    beforeAll,
+    beforeEach,
+    describe,
+    expect,
+    test,
+} from "vitest";
+
+import { orm, sql } from "@casekit/orm";
+
+import { getIndexes } from "./getIndexes.js";
+
+const schema = "migrate-get-indexes-test";
+
+describe("getIndexes", () => {
+    const db = orm({ schema, models: {} });
+
+    beforeAll(async () => {
+        await db.connect();
+    });
+
+    afterAll(async () => {
+        await db.close();
+    });
+
+    beforeEach(async () => {
+        await db.query`DROP SCHEMA IF EXISTS "migrate-get-indexes-test" CASCADE;`;
+        await db.query`CREATE SCHEMA "migrate-get-indexes-test";`;
+        await db.query`
+            CREATE TABLE "migrate-get-indexes-test"."films" (
+                "id" SERIAL PRIMARY KEY,
+                "title" TEXT NOT NULL,
+                "actor_id" INTEGER NOT NULL,
+                "created_at" TIMESTAMPTZ NOT NULL,
+                "deleted_at" TIMESTAMPTZ,
+                "during" TSRANGE,
+                "metadata" JSONB,
+                CONSTRAINT "films_title_ukey" UNIQUE ("title"),
+                CONSTRAINT "no_overlap" EXCLUDE USING gist ("during" WITH &&)
+            );
+        `;
+    });
+
+    afterEach(async () => {
+        await db.query`DROP SCHEMA IF EXISTS "migrate-get-indexes-test" CASCADE;`;
+    });
+
+    test("leaves out primary key, unique and exclusion constraint indexes", async () => {
+        await db.query(
+            sql`CREATE UNIQUE INDEX "films_lower_title" ON "migrate-get-indexes-test"."films" (lower(title));`,
+        );
+        const result = await db.query(getIndexes([schema]));
+        expect(result).toEqual([]);
+    });
+
+    test("returns a multi-column index with sort orders", async () => {
+        await db.query(
+            sql`CREATE INDEX "films_feed" ON "migrate-get-indexes-test"."films" ("actor_id", "created_at" DESC, "deleted_at" NULLS FIRST);`,
+        );
+        const result = await db.query(getIndexes([schema]));
+        expect(result).toEqual([
+            {
+                schema,
+                table: "films",
+                name: "films_feed",
+                method: "btree",
+                columns: [
+                    {
+                        column: "actor_id",
+                        definition: "actor_id",
+                        order: "asc",
+                        nulls: "last",
+                        opclass: null,
+                        defaultOpclass: expect.any(String),
+                    },
+                    {
+                        column: "created_at",
+                        definition: "created_at",
+                        order: "desc",
+                        nulls: "first",
+                        opclass: null,
+                        defaultOpclass: expect.any(String),
+                    },
+                    {
+                        column: "deleted_at",
+                        definition: "deleted_at",
+                        order: "asc",
+                        nulls: "first",
+                        opclass: null,
+                        defaultOpclass: expect.any(String),
+                    },
+                ],
+                where: null,
+                definition: expect.stringContaining(
+                    "CREATE INDEX films_feed ON",
+                ),
+                valid: true,
+            },
+        ]);
+    });
+
+    test("returns the method and a non-default operator class", async () => {
+        await db.query(
+            sql`CREATE INDEX "films_metadata" ON "migrate-get-indexes-test"."films" USING gin ("metadata" jsonb_path_ops);`,
+        );
+        await db.query(
+            sql`CREATE INDEX "films_title_pattern" ON "migrate-get-indexes-test"."films" ("title" text_pattern_ops);`,
+        );
+        await db.query(
+            sql`CREATE INDEX "films_title" ON "migrate-get-indexes-test"."films" USING hash ("title");`,
+        );
+        const result = await db.query(getIndexes([schema]));
+        expect(
+            result.map((i) => ({
+                name: i.name,
+                method: i.method,
+                opclass: i.columns.map((c) => c.opclass),
+            })),
+        ).toEqual([
+            {
+                name: "films_metadata",
+                method: "gin",
+                opclass: ["jsonb_path_ops"],
+            },
+            { name: "films_title", method: "hash", opclass: [null] },
+            {
+                name: "films_title_pattern",
+                method: "btree",
+                opclass: ["text_pattern_ops"],
+            },
+        ]);
+    });
+
+    test("returns expressions, predicates, and key columns only", async () => {
+        await db.query(
+            sql`CREATE INDEX "films_lower_title" ON "migrate-get-indexes-test"."films" ("actor_id", lower(title)) INCLUDE ("created_at") WHERE deleted_at IS NULL;`,
+        );
+        const result = await db.query(getIndexes([schema]));
+        expect(result).toEqual([
+            expect.objectContaining({
+                name: "films_lower_title",
+                columns: [
+                    expect.objectContaining({
+                        column: "actor_id",
+                        definition: "actor_id",
+                    }),
+                    expect.objectContaining({
+                        column: null,
+                        definition: "lower(title)",
+                    }),
+                ],
+                where: "(deleted_at IS NULL)",
+            }),
+        ]);
+    });
+
+    test("returns a key with its own collation like an expression", async () => {
+        await db.query(
+            sql`CREATE INDEX "films_title_c" ON "migrate-get-indexes-test"."films" ("title" COLLATE "C", "actor_id");`,
+        );
+        const result = await db.query(getIndexes([schema]));
+        expect(result[0]!.definition).toContain(
+            '(title COLLATE "C", actor_id)',
+        );
+        expect(result[0]!.columns).toEqual([
+            expect.objectContaining({ column: null, definition: "title" }),
+            expect.objectContaining({ column: "actor_id" }),
+        ]);
+    });
+
+    test("only returns indexes in the given schemas", async () => {
+        await db.query(
+            sql`CREATE INDEX "films_actor_id_idx" ON "migrate-get-indexes-test"."films" ("actor_id");`,
+        );
+        const result = await db.query(getIndexes(["some-other-schema"]));
+        expect(result).toEqual([]);
+    });
+});

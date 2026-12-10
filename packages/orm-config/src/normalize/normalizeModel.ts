@@ -4,6 +4,7 @@ import { NormalizedModelDefinition } from "#types/NormalizedModelDefinition.js";
 import { PopulatedModelDefinition } from "#types/PopulatedModelDefinition.js";
 import { normalizeField } from "./normalizeField.js";
 import { normalizeForeignKeys } from "./normalizeForeignKeys.js";
+import { normalizeIndexes } from "./normalizeIndexes.js";
 import { normalizePrimaryKey } from "./normalizePrimaryKey.js";
 import { normalizeRelations } from "./normalizeRelations.js";
 import { normalizeUniqueConstraints } from "./normalizeUniqueConstraints.js";
@@ -20,6 +21,7 @@ export const normalizeModel = (
         primaryKey: normalizePrimaryKey(model),
         uniqueConstraints: normalizeUniqueConstraints(model),
         foreignKeys: normalizeForeignKeys(models, model),
+        indexes: normalizeIndexes(model),
         relations: normalizeRelations(models, model),
     };
 };

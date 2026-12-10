@@ -138,6 +138,7 @@ These operations may cause issues on large tables:
 
 - **Adding foreign keys** — Validates all existing rows while holding a lock
 - **Adding unique constraints** — Blocks writes while building the index
+- **Creating indexes** — Blocks writes while building the index. For a large table, write the migration by hand with `CREATE INDEX CONCURRENTLY` and `-- orm:no-transaction`
 - **Setting NOT NULL** — Scans the entire table while holding a lock
 
 When unsafe operations are detected, you'll be prompted to confirm:
@@ -149,6 +150,25 @@ When unsafe operations are detected, you'll be prompted to confirm:
 
 This migration contains unsafe operations. Do you want to keep it? (y/N)
 ```
+
+## Indexes
+
+Indexes defined in a model's `indexes` are created, dropped and renamed to
+match. Within a modelled table, an index that isn't in the model is
+**dropped**, so define every index there, including ones you'd previously
+added by hand. Unique indexes (`unique` and `uniqueConstraints`), primary
+keys and exclusion constraints are handled separately and never dropped as
+indexes.
+
+Indexes are matched by name. If the name matches, the method, columns, sort
+order, null ordering and operator classes are compared, and a change drops
+and recreates the index. If only the name changed, the index is renamed.
+
+Postgres rewrites expressions and `WHERE` predicates when it stores them
+(adding casts and parentheses, for example), so these can't be compared
+reliably. Changing the expression of an expression index, or the predicate
+of a partial index, is **not** detected: give the index a new name at the
+same time, and the old one is dropped and the new one created.
 
 ## Only tables with models are managed
 

@@ -4,6 +4,7 @@ import type { Table } from "@casekit/orm-migrate";
 
 import { prettify } from "#util/prettify.js";
 import { renderFieldDefinition } from "./renderFieldDefinition.js";
+import { renderIndexes } from "./renderIndexes.js";
 import { renderRelations } from "./renderRelations.js";
 
 export const renderModel = async (
@@ -82,6 +83,8 @@ export const renderModel = async (
         foreignKeysDef = `\n    foreignKeys: [\n        ${constraints.join(",\n        ")}\n    ],`;
     }
 
+    const indexesDef = renderIndexes(table);
+
     // Render relations
     const allForeignKeys = allTables.flatMap((t) => t.foreignKeys);
     const relations = renderRelations(table, allForeignKeys);
@@ -97,13 +100,17 @@ export const renderModel = async (
         table.schema !== "public" ? `\n    schema: "${table.schema}",` : "";
 
     const hasAdditionalSections =
-        primaryKeyDef || uniqueConstraintsDef || foreignKeysDef || relationsDef;
+        primaryKeyDef ||
+        uniqueConstraintsDef ||
+        foreignKeysDef ||
+        indexesDef ||
+        relationsDef;
 
     const codeWithoutImports = `
 export const ${modelName} = {${schemaDef}${tableDef}
     fields: {
 ${fields},
-    }${hasAdditionalSections ? "," : ""}${primaryKeyDef}${uniqueConstraintsDef}${foreignKeysDef}${relationsDef}
+    }${hasAdditionalSections ? "," : ""}${primaryKeyDef}${uniqueConstraintsDef}${foreignKeysDef}${indexesDef}${relationsDef}
 } as const satisfies ModelDefinition;
 `;
 

@@ -1,0 +1,110 @@
+import { z } from "zod";
+
+import { sql } from "@casekit/orm";
+
+export const IndexColumnSchema = z.object({
+    /**
+     * The column name, or null if this key is an expression or has a
+     * collation other than the column's, which a field can't express.
+     */
+    column: z.string().nullable(),
+    /** The column or expression as Postgres writes it in the definition. */
+    definition: z.string(),
+    order: z.enum(["asc", "desc"]),
+    nulls: z.enum(["first", "last"]),
+    /** The operator class, or null if it's the default for the column type. */
+    opclass: z.string().nullable(),
+    /** The operator class if it's the default for the column type, or null. */
+    defaultOpclass: z.string().nullable(),
+});
+
+export const IndexSchema = z.object({
+    schema: z.string(),
+    table: z.string(),
+    name: z.string(),
+    method: z.string(),
+    columns: z.array(IndexColumnSchema),
+    where: z.string().nullable(),
+    definition: z.string(),
+    /** False if a CREATE INDEX CONCURRENTLY failed and left the index unusable. */
+    valid: z.boolean(),
+});
+
+export type IndexColumn = z.infer<typeof IndexColumnSchema>;
+export type Index = z.infer<typeof IndexSchema>;
+
+/**
+ * Non-unique indexes in the given schemas, excluding those that back an
+ * exclusion constraint. Unique indexes are pulled by getUniqueConstraints.
+ *
+ * Built on pg_index rather than the pg_indexes view, which calls
+ * pg_get_indexdef() for every index in the database before the schema
+ * filter applies, and so fails if another session drops an index in
+ * between. Here pg_get_indexdef() only runs on the rows returned.
+ *
+ * Only key columns are returned, not INCLUDE columns. indoption bit 0 is
+ * DESC and bit 1 is NULLS FIRST. A key with its own collation is returned
+ * like an expression, so db pull renders it with its full key list.
+ */
+export const getIndexes = (schemas: string[]) =>
+    sql(IndexSchema)`
+        SELECT
+            ns.nspname AS "schema",
+            tbl.relname AS "table",
+            idx.relname AS "name",
+            am.amname AS "method",
+            cols.columns AS "columns",
+            pg_get_expr(ix.indpred, ix.indrelid) AS "where",
+            pg_get_indexdef(ix.indexrelid) AS "definition",
+            ix.indisvalid AS "valid"
+        FROM
+            pg_index ix
+            JOIN pg_class idx ON idx.oid = ix.indexrelid
+            JOIN pg_class tbl ON tbl.oid = ix.indrelid
+            JOIN pg_namespace ns ON ns.oid = idx.relnamespace
+            JOIN pg_am am ON am.oid = idx.relam
+            CROSS JOIN LATERAL (
+                SELECT COALESCE(
+                    json_agg(
+                        json_build_object(
+                            'column', CASE
+                                WHEN k.coll <> 0 AND k.coll <> a.attcollation THEN NULL
+                                ELSE a.attname
+                            END,
+                            'definition', pg_get_indexdef(ix.indexrelid, k.n::int, true),
+                            'order', CASE WHEN k.option & 1 = 1 THEN 'desc' ELSE 'asc' END,
+                            'nulls', CASE WHEN k.option & 2 = 2 THEN 'first' ELSE 'last' END,
+                            'opclass', CASE WHEN opc.opcdefault THEN NULL ELSE opc.opcname END,
+                            'defaultOpclass', CASE WHEN opc.opcdefault THEN opc.opcname ELSE NULL END
+                        )
+                        ORDER BY k.n
+                    ),
+                    '[]'::json
+                ) AS columns
+                FROM unnest(
+                    ix.indkey::int2[],
+                    ix.indclass::oid[],
+                    ix.indoption::int2[],
+                    ix.indcollation::oid[]
+                ) WITH ORDINALITY AS k(attnum, opclass, option, coll, n)
+                JOIN pg_opclass opc ON opc.oid = k.opclass
+                LEFT JOIN pg_attribute a ON a.attrelid = ix.indrelid
+                    AND a.attnum = k.attnum
+                    AND k.attnum <> 0
+                WHERE k.n <= ix.indnkeyatts
+            ) cols
+        WHERE
+            ns.nspname IN (${schemas})
+            AND tbl.relkind IN ('r', 'p', 'm')
+            AND NOT ix.indisunique
+            AND NOT EXISTS (
+                SELECT 1
+                FROM pg_constraint c
+                WHERE c.conindid = ix.indexrelid
+                    AND c.contype IN ('p', 'u', 'x')
+            )
+        ORDER BY
+            ns.nspname,
+            tbl.relname,
+            idx.relname
+    `;
