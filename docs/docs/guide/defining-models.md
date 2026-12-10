@@ -276,6 +276,37 @@ fields: {
 }
 ```
 
+### Generated Columns
+
+A generated column is computed by Postgres from other columns in the same row. Give the expression with the `sql` tag:
+
+```typescript
+fields: {
+    title: { type: "text" },
+    searchTitle: {
+        type: "text",
+        generated: sql`lower(title)`, // GENERATED ALWAYS AS (lower(title)) STORED
+    },
+}
+```
+
+The short form creates a `STORED` column. On PostgreSQL 18 and later you can ask for a `VIRTUAL` column, computed when it's read, with the long form:
+
+```typescript
+searchTitle: {
+    type: "text",
+    generated: { expression: sql`lower(title)`, stored: false },
+},
+```
+
+Generated columns can be selected, filtered on, ordered by and returned like any other field, but they can't be written: they're left out of the values `createOne`, `updateOne` and upserts accept, factories don't generate them, and passing one throws an error. A generated field can't also have a `default`.
+
+The expression refers to columns by their column names (`title`, or `"release_year"` if you use a naming function), not field names.
+
+:::tip
+Write the expression the way Postgres prints it back, as `orm db pull` does. Migrations compare your expression with Postgres's `generation_expression`, ignoring whitespace and outer parentheses, so `year + 1` matches `(year + 1)`. But Postgres also adds casts (`title || ' '` comes back as `(title || ' '::text)`), and an expression that doesn't match is treated as changed, which recreates the column. If `orm generate migration` keeps wanting to recreate a generated column, copy the expression from `SELECT generation_expression FROM information_schema.columns WHERE column_name = '...'`.
+:::
+
 ## Relations
 
 Relations define how models connect to each other.

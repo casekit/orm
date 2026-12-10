@@ -118,6 +118,7 @@ interface FieldDefinition {
     references?: ReferenceOptions;
     zodSchema?: ZodType;
     provided?: boolean;
+    generated?: SQLStatement | { expression: SQLStatement; stored?: boolean };
 }
 ```
 

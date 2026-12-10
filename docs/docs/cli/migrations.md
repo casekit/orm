@@ -131,6 +131,7 @@ These operations may cause data loss or application errors:
 
 - **Dropping columns** — Data loss and potential application errors if code still references the column
 - **Unsafe type changes** — Converting between incompatible types (e.g., `text` to `integer`)
+- **Recreating generated columns** — Changing a generated column's expression, switching between stored and virtual, or making a plain column generated drops and re-adds the column. This rewrites the table, and drops every index and constraint on the column; casekit adds back the primary key, foreign keys and unique constraints it manages, but not hand-written indexes. On PostgreSQL 17+ you can hand-edit the migration to use `ALTER COLUMN ... SET EXPRESSION AS (...)` instead, which keeps them. (Making a stored generated column plain uses `DROP EXPRESSION`, which keeps the data and needs no warning.)
 
 ### Cautious Operations
 
