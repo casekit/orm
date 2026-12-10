@@ -74,6 +74,30 @@ describe("detectPotentialRenames", () => {
         });
     });
 
+    test("does not offer a generated column as a rename target", () => {
+        const ops: SchemaDiffOperation[] = [
+            {
+                type: "dropColumn",
+                schema: "app",
+                table: "films",
+                column: "old_search_title",
+            },
+            {
+                type: "addColumn",
+                schema: "app",
+                table: "films",
+                column: {
+                    name: "search_title",
+                    type: "text",
+                    nullable: true,
+                    default: null,
+                    generated: { expression: "lower(title)", stored: true },
+                },
+            },
+        ];
+        expect(detectPotentialRenames(ops)).toEqual([]);
+    });
+
     test("does not pair drop and add from different tables", () => {
         const ops: SchemaDiffOperation[] = [
             {
