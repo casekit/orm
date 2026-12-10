@@ -19,6 +19,13 @@ describe("isSafeCast", () => {
         expect(isSafeCast("float8", "double precision")).toBe(true);
     });
 
+    test("array changes are unsafe", () => {
+        expect(isSafeCast("character varying(20)[]", "text")).toBe(false);
+        expect(isSafeCast("varchar(20)[]", "varchar(30)")).toBe(false);
+        expect(isSafeCast("integer[]", "bigint")).toBe(false);
+        expect(isSafeCast("text[]", "text[]")).toBe(true);
+    });
+
     test("understands format_type's spellings", () => {
         expect(isSafeCast("character(5)", "char(10)")).toBe(true);
         expect(isSafeCast("character varying(50)", "varchar(100)")).toBe(true);

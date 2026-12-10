@@ -19,6 +19,10 @@ export const isSafeCast = (from: string, to: string): boolean => {
 
     if (normFrom === normTo) return true;
 
+    // The rules below are for scalar types. varchar(20)[] -> text, say,
+    // rewrites every value, so treat any other array change as unsafe.
+    if (normFrom.endsWith("]") || normTo.endsWith("]")) return false;
+
     // varchar(n) -> text
     if (isVarchar(normFrom) && normTo === "text") return true;
 
