@@ -2,14 +2,25 @@ import { mapValues, uniq } from "es-toolkit";
 import { z } from "zod";
 
 import { NormalizedConfig } from "@casekit/orm-config";
-import { ModelDefinitions, ModelName, ModelType } from "@casekit/orm-schema";
+import {
+    GeneratedField,
+    ModelDefinitions,
+    ModelName,
+    ModelType,
+} from "@casekit/orm-schema";
 
 import { generate } from "./generate.js";
 
+/** A model's row without its generated columns, which factories omit. */
+type FactoryRow<Model extends ModelDefinitions[string]> = Omit<
+    ModelType<Model>,
+    GeneratedField<Model>
+>;
+
 export type Factory<Models extends ModelDefinitions> = {
     [M in ModelName<Models>]: (
-        overrides?: Partial<ModelType<Models[M]>>,
-    ) => ModelType<Models[M]>;
+        overrides?: Partial<FactoryRow<Models[M]>>,
+    ) => FactoryRow<Models[M]>;
 };
 
 export const makeFactory = <Models extends ModelDefinitions>(
