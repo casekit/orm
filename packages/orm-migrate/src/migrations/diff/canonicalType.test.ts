@@ -88,6 +88,28 @@ describe("canonicalType", () => {
         expect(canonicalType(model!)).toBe(canonicalType(pulled!));
     });
 
+    test("numeric(p) is numeric(p,0)", () => {
+        expect(canonicalType("numeric(10)")).toBe(
+            canonicalType("numeric(10,0)"),
+        );
+        expect(canonicalType("decimal(10)")).toBe(
+            canonicalType("numeric(10,0)"),
+        );
+        expect(canonicalType("numeric(10)")).not.toBe(
+            canonicalType("numeric(10,2)"),
+        );
+    });
+
+    test("keeps the case and spacing of quoted identifiers", () => {
+        expect(canonicalType('app."Mood"')).not.toBe(
+            canonicalType('app."mood"'),
+        );
+        expect(canonicalType('"My Type"')).not.toBe(
+            canonicalType('"my  type"'),
+        );
+        expect(canonicalType('APP."Mood"[]')).toBe('app."Mood"[]');
+    });
+
     test("type modifiers still distinguish types", () => {
         expect(canonicalType("vector(384)")).not.toBe(
             canonicalType("vector(512)"),

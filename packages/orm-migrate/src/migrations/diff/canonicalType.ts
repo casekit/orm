@@ -51,8 +51,21 @@ const splitArray = (type: string): { element: string; dimensions: number } => {
     return { element, dimensions };
 };
 
+/**
+ * Lower-case the type and collapse whitespace, except inside double
+ * quotes: `app."Mood"` and `app."mood"` are different types.
+ */
+const normalise = (type: string): string =>
+    type
+        .trim()
+        .split('"')
+        .map((part, i) =>
+            i % 2 === 0 ? part.toLowerCase().replace(/\s+/g, " ") : part,
+        )
+        .join('"');
+
 export const canonicalType = (type: string): string => {
-    const normalised = type.trim().toLowerCase().replace(/\s+/g, " ");
+    const normalised = normalise(type);
 
     // Arrays: canonicalise the element type, keep the dimensions.
     const { element, dimensions } = splitArray(normalised);
@@ -79,7 +92,12 @@ export const canonicalType = (type: string): string => {
             .join(",");
         const name = modified[1]! + modified[3]!;
         // bpchar(n) is character(n); bare bpchar (below) is unlimited.
-        return `${name === "bpchar" ? "character" : alias(name)}(${args})`;
+        const canonicalName = name === "bpchar" ? "character" : alias(name);
+        // numeric(p) means numeric(p,0), which is how format_type writes it.
+        if (canonicalName === "numeric" && /^\d+$/.test(args)) {
+            return `numeric(${args},0)`;
+        }
+        return `${canonicalName}(${args})`;
     }
 
     const name = alias(normalised);
