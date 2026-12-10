@@ -39,7 +39,7 @@ Configuration object type:
 interface Config {
     models: ModelDefinitions;
     schema?: string;
-    connection?: ConnectionConfig;
+    connection?: ConnectionConfig | pg.Pool;
     pool?: boolean;
     naming?: {
         column?: (name: string) => string;

@@ -532,7 +532,7 @@ export default {
 interface Config {
     models: ModelDefinitions;                    // Required
     schema?: string;                             // Default schema
-    connection?: pg.ConnectionConfig | pg.PoolConfig;
+    connection?: pg.ConnectionConfig | pg.PoolConfig | pg.Pool;
     pool?: boolean;
     extensions?: readonly string[];              // e.g., ["uuid-ossp"]
     operators?: OperatorDefinitions;             // Custom WHERE operators
