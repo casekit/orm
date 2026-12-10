@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import { sql } from "@casekit/sql";
+import { pretty } from "@casekit/sql/pretty";
 import { unindent } from "@casekit/unindent";
 
 import { countToSql } from "./countToSql.js";
@@ -18,7 +19,7 @@ describe("countToSql", () => {
             tableIndex: 0,
         });
 
-        expect(statement.pretty).toBe(unindent`
+        expect(pretty(statement)).toBe(unindent`
             SELECT
                 count(1) AS "count"
             FROM
@@ -39,7 +40,7 @@ describe("countToSql", () => {
             tableIndex: 0,
         });
 
-        expect(statement.pretty).toBe(unindent`
+        expect(pretty(statement)).toBe(unindent`
                 SELECT
                     count(1) AS "count"
                 FROM
@@ -79,7 +80,7 @@ describe("countToSql", () => {
             tableIndex: 0,
         });
 
-        expect(statement.pretty).toBe(unindent`
+        expect(pretty(statement)).toBe(unindent`
             SELECT
                 count(1) AS "count"
             FROM
@@ -135,7 +136,7 @@ describe("countToSql", () => {
             tableIndex: 0,
         });
 
-        expect(statement.pretty).toBe(unindent`
+        expect(pretty(statement)).toBe(unindent`
             SELECT
                 count(1) AS "count"
             FROM
@@ -194,7 +195,7 @@ describe("countToSql", () => {
             tableIndex: 0,
         });
 
-        expect(statement.pretty).toBe(unindent`
+        expect(pretty(statement)).toBe(unindent`
             SELECT
                 count(1) AS "count"
             FROM
@@ -222,7 +223,7 @@ describe("countToSql", () => {
             tableIndex: 0,
         });
 
-        expect(statement.pretty).toBe(unindent`
+        expect(pretty(statement)).toBe(unindent`
             SELECT
                 count(1) AS "count"
             FROM

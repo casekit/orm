@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import { sql } from "@casekit/sql";
+import { pretty } from "@casekit/sql/pretty";
 import { unindent } from "@casekit/unindent";
 
 import { updateToSql } from "./updateToSql.js";
@@ -22,7 +23,7 @@ describe("updateToSql", () => {
             returning: [],
         });
 
-        expect(statement.pretty).toBe(unindent`
+        expect(pretty(statement)).toBe(unindent`
             UPDATE "public"."users" AS "u"
             SET
                 "name" = $1,
@@ -54,7 +55,7 @@ describe("updateToSql", () => {
             where: sql`id = 1`,
         });
 
-        expect(statement.pretty).toBe(unindent`
+        expect(pretty(statement)).toBe(unindent`
             UPDATE "public"."posts" AS "p"
             SET
                 "title" = $1,
@@ -90,7 +91,7 @@ describe("updateToSql", () => {
             ],
         });
 
-        expect(statement.pretty).toBe(unindent`
+        expect(pretty(statement)).toBe(unindent`
             UPDATE "public"."users" AS "u"
             SET
                 "name" = $1
@@ -121,7 +122,7 @@ describe("updateToSql", () => {
             returning: [],
         });
 
-        expect(statement.pretty).toBe(unindent`
+        expect(pretty(statement)).toBe(unindent`
             UPDATE "public"."users" AS "u"
             SET
                 "first_name" = $1,
@@ -147,7 +148,7 @@ describe("updateToSql", () => {
             returning: [],
         });
 
-        expect(statement.pretty).toBe(unindent`
+        expect(pretty(statement)).toBe(unindent`
             UPDATE "public"."users" AS "u"
             SET
                 "name" = $1
@@ -172,7 +173,7 @@ describe("updateToSql", () => {
             returning: [],
         });
 
-        expect(statement.pretty).toBe(unindent`
+        expect(pretty(statement)).toBe(unindent`
             UPDATE "public"."users" AS "u"
             SET
                 "deleted_at" = NULL

@@ -19,7 +19,7 @@ export const deleteMany = async (
     const statement = deleteToSql(builder);
 
     config.logger.info("Executing deleteMany", {
-        sql: statement.pretty,
+        sql: statement.text,
         values: statement.values,
     });
 

@@ -23,7 +23,7 @@ export const createMany = async (
     const statement = createToSql(builder);
 
     config.logger.info("Executing createMany", {
-        sql: statement.pretty,
+        sql: statement.text,
         values: statement.values,
     });
 
