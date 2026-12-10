@@ -1,3 +1,4 @@
+export type { CheckConstraintDefinition } from "./definition/CheckConstraintDefinition.js";
 export type { FieldDefinition } from "./definition/FieldDefinition.js";
 export type { ForeignKeyDefinition } from "./definition/ForeignKeyDefinition.js";
 export type { ModelDefinition } from "./definition/ModelDefinition.js";

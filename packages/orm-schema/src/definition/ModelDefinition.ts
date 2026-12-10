@@ -1,3 +1,4 @@
+import { CheckConstraintDefinition } from "./CheckConstraintDefinition.js";
 import { FieldDefinition } from "./FieldDefinition.js";
 import { ForeignKeyDefinition } from "./ForeignKeyDefinition.js";
 import { RelationDefinitions } from "./RelationDefinitions.js";
@@ -45,6 +46,12 @@ export interface ModelDefinition {
      * you can specify it here or in the column definition.
      */
     foreignKeys?: ForeignKeyDefinition[];
+
+    /**
+     * CHECK constraints on the table. Each needs a name: see
+     * CheckConstraintDefinition.
+     */
+    checks?: CheckConstraintDefinition[];
 
     relations?: RelationDefinitions;
 }

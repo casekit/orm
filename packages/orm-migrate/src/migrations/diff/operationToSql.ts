@@ -58,6 +58,12 @@ export const operationToSql = (op: SchemaDiffOperation): SQLStatement => {
         case "dropUniqueConstraint":
             return sql`DROP INDEX IF EXISTS ${sql.ident(op.schema)}.${sql.ident(op.constraintName)};`;
 
+        case "addCheckConstraint":
+            return sql`ALTER TABLE ${sql.ident(op.schema)}.${sql.ident(op.table)} ADD CONSTRAINT ${sql.ident(op.check.name)} CHECK (${new SQLStatement(op.check.expression)});`;
+
+        case "dropCheckConstraint":
+            return sql`ALTER TABLE ${sql.ident(op.schema)}.${sql.ident(op.table)} DROP CONSTRAINT ${sql.ident(op.constraintName)};`;
+
         case "renameForeignKey":
             return sql`ALTER TABLE ${sql.ident(op.schema)}.${sql.ident(op.table)} RENAME CONSTRAINT ${sql.ident(op.oldName)} TO ${sql.ident(op.newName)};`;
 
@@ -91,6 +97,12 @@ const createTableSql = (table: TableSnapshot): SQLStatement => {
             table.primaryKey.columns.map(sql.ident),
             ", ",
         )})`;
+    }
+
+    // Checks only refer to the table's own columns, so unlike foreign keys
+    // they can go in the CREATE TABLE.
+    for (const check of table.checks ?? []) {
+        statement.append`,\n  CONSTRAINT ${sql.ident(check.name)} CHECK (${new SQLStatement(check.expression)})`;
     }
 
     statement.append`\n);`;

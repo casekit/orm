@@ -74,6 +74,10 @@ export const pulledToSnapshot = (
             primaryKey,
             foreignKeys,
             uniqueConstraints,
+            checks: (table.checks ?? []).map((c) => ({
+                name: c.name,
+                expression: c.expression,
+            })),
         };
     });
 

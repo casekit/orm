@@ -194,6 +194,37 @@ describe("checkSafety", () => {
         expect(warnings[0]!.level).toBe("cautious");
     });
 
+    test("flags addCheckConstraint as cautious", () => {
+        const ops: SchemaDiffOperation[] = [
+            {
+                type: "addCheckConstraint",
+                schema: "app",
+                table: "reviews",
+                check: {
+                    name: "reviews_rating_check",
+                    expression: "rating BETWEEN 1 AND 10",
+                },
+            },
+        ];
+
+        const warnings = checkSafety(ops);
+        expect(warnings).toHaveLength(1);
+        expect(warnings[0]!.level).toBe("cautious");
+        expect(warnings[0]!.message).toContain("reviews_rating_check");
+    });
+
+    test("does not flag dropCheckConstraint", () => {
+        const warnings = checkSafety([
+            {
+                type: "dropCheckConstraint",
+                schema: "app",
+                table: "reviews",
+                constraintName: "reviews_rating_check",
+            },
+        ]);
+        expect(warnings).toEqual([]);
+    });
+
     test("collects multiple warnings from multiple operations", () => {
         const ops: SchemaDiffOperation[] = [
             { type: "dropTable", schema: "app", table: "old_table" },

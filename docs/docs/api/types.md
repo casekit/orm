@@ -65,7 +65,13 @@ interface ModelDefinition {
     primaryKey?: string[] | null;
     uniqueConstraints?: UniqueConstraintDefinition[];
     foreignKeys?: ForeignKeyDefinition[];
+    checks?: CheckConstraintDefinition[];
     relations?: RelationDefinitions;
+}
+
+interface CheckConstraintDefinition {
+    name: string; // required: migrations compare checks by name
+    expression: SQLStatement; // e.g. sql`rating BETWEEN 1 AND 10`
 }
 ```
 

@@ -199,6 +199,36 @@ describe("configToSnapshot", () => {
         expect(table.uniqueConstraints[0]!.columns).toEqual(["email"]);
     });
 
+    test("converts check constraints", () => {
+        const db = orm({
+            schema: "app",
+            models: {
+                review: {
+                    fields: {
+                        id: { type: "serial", primaryKey: true },
+                        rating: { type: "smallint" },
+                    },
+                    checks: [
+                        {
+                            name: "review_rating_check",
+                            expression: sql`
+                                rating BETWEEN 1 AND 10
+                            `,
+                        },
+                    ],
+                },
+            },
+        });
+
+        const snapshot = configToSnapshot(db.config);
+        expect(snapshot.tables[0]!.checks).toEqual([
+            {
+                name: "review_rating_check",
+                expression: "rating BETWEEN 1 AND 10",
+            },
+        ]);
+    });
+
     test("converts extensions", () => {
         const db = orm({
             schema: "app",
