@@ -7,10 +7,14 @@ import { renderFieldDefinition } from "./renderFieldDefinition.js";
 import { renderRelations } from "./renderRelations.js";
 
 /**
- * Escape text for use inside a template literal.
+ * Escape text for use inside a template literal. Carriage returns are
+ * escaped too, as a raw one in a template literal is read back as \n.
  */
 const escapeTemplate = (text: string): string =>
-    text.replace(/[\\`]/g, "\\$&").replace(/\$\{/g, "\\${");
+    text
+        .replace(/[\\`]/g, "\\$&")
+        .replace(/\$\{/g, "\\${")
+        .replace(/\r/g, "\\r");
 
 export const renderModel = async (
     table: Table,

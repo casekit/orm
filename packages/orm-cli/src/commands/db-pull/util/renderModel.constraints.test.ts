@@ -797,4 +797,20 @@ describe("renderModel - constraints", () => {
             "expression: sql`(rating::text !~ '\\`\\\\d\\${x}')`",
         );
     });
+
+    it("escapes carriage returns in check expressions", async () => {
+        const result = await renderModel(
+            checkTable([
+                {
+                    name: "reviews_rating_check",
+                    expression: "(rating::text <> '\r'::text)",
+                },
+            ]),
+            [],
+        );
+
+        expect(result).toContain(
+            "expression: sql`(rating::text <> '\\r'::text)`",
+        );
+    });
 });
