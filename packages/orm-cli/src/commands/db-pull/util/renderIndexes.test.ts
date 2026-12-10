@@ -24,6 +24,7 @@ const index = (overrides: Partial<Index> & { name: string }): Index => ({
     columns: [],
     where: null,
     definition: "",
+    valid: true,
     ...overrides,
 });
 

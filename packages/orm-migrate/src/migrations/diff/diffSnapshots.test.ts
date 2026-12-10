@@ -1310,5 +1310,15 @@ describe("diffSnapshots", () => {
                 ),
             ).toHaveLength(2);
         });
+
+        test("rebuilds an invalid index", () => {
+            const index = makeIndex({ name: "posts_title_idx" });
+            expect(
+                diffSnapshots(
+                    withIndexes([{ ...index, invalid: true }]),
+                    withIndexes([index]),
+                ).map((o) => o.type),
+            ).toEqual(["dropIndex", "createIndex"]);
+        });
     });
 });

@@ -96,6 +96,7 @@ describe("getIndexes", () => {
                 definition: expect.stringContaining(
                     "CREATE INDEX films_feed ON",
                 ),
+                valid: true,
             },
         ]);
     });

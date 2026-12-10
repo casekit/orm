@@ -303,6 +303,7 @@ describe("pulledToSnapshot", () => {
             table: "users",
             method: "btree",
             definition: "CREATE INDEX ...",
+            valid: true,
         };
         const tables: Table[] = [
             {
@@ -351,6 +352,7 @@ describe("pulledToSnapshot", () => {
                             },
                         ],
                         where: "(a) OR (b)",
+                        valid: false,
                     },
                 ],
             },
@@ -379,6 +381,7 @@ describe("pulledToSnapshot", () => {
                 columns: [],
                 expression: "id, lower(email) gin_trgm_ops",
                 where: "(a) OR (b)",
+                invalid: true,
             },
         ]);
     });

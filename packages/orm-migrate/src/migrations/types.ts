@@ -82,4 +82,9 @@ export interface IndexSnapshot {
      * rewrites it, so it's only compared for presence, not content.
      */
     where: string | null;
+    /**
+     * Set on a pulled index that a failed CREATE INDEX CONCURRENTLY left
+     * unusable, so generate rebuilds it.
+     */
+    invalid?: boolean;
 }

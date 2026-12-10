@@ -26,6 +26,8 @@ export const IndexSchema = z.object({
     columns: z.array(IndexColumnSchema),
     where: z.string().nullable(),
     definition: z.string(),
+    /** False if a CREATE INDEX CONCURRENTLY failed and left the index unusable. */
+    valid: z.boolean(),
 });
 
 export type IndexColumn = z.infer<typeof IndexColumnSchema>;
@@ -53,7 +55,8 @@ export const getIndexes = (schemas: string[]) =>
             am.amname AS "method",
             cols.columns AS "columns",
             pg_get_expr(ix.indpred, ix.indrelid) AS "where",
-            pg_get_indexdef(ix.indexrelid) AS "definition"
+            pg_get_indexdef(ix.indexrelid) AS "definition",
+            ix.indisvalid AS "valid"
         FROM
             pg_index ix
             JOIN pg_class idx ON idx.oid = ix.indexrelid

@@ -304,7 +304,8 @@ const diffTable = (
  * change drops and recreates the index.
  *
  * An index whose name has gone, and a new one with the same plain-column
- * definition, is a rename.
+ * definition, is a rename. An invalid index (left by a failed CREATE INDEX
+ * CONCURRENTLY) is never a match, so it's dropped and rebuilt.
  */
 const diffIndexes = (
     current: IndexSnapshot[],
@@ -363,6 +364,7 @@ const diffIndexes = (
  * class (`title gin_trgm_ops`), which Postgres reports as a column index.
  */
 const sameIndex = (current: IndexSnapshot, desired: IndexSnapshot): boolean => {
+    if (current.invalid) return false;
     if (current.method !== desired.method) return false;
     if ((current.where === null) !== (desired.where === null)) return false;
     if (desired.expression !== null) return true;
