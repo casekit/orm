@@ -6,7 +6,7 @@
     "dependencies": {
         "@casekit/toolbox": "workspace:*",
         "@casekit/unindent": "^1.0.5",
-        "es-toolkit": "^1.53.2",
+        "es-toolkit": "^1.54.0",
         "sql-formatter": "^15.10.0"
     },
     "devDependencies": {

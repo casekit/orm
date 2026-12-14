@@ -7,7 +7,7 @@
         "@casekit/orm-schema": "workspace:*",
         "@casekit/sql": "workspace:*",
         "@casekit/toolbox": "workspace:*",
-        "es-toolkit": "^1.53.2"
+        "es-toolkit": "^1.54.0"
     },
     "devDependencies": {
         "@casekit/orm-schema": "workspace:*",
