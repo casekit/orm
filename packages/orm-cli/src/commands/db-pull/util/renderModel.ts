@@ -6,6 +6,16 @@ import { prettify } from "#util/prettify.js";
 import { renderFieldDefinition } from "./renderFieldDefinition.js";
 import { renderRelations } from "./renderRelations.js";
 
+/**
+ * Escape text for use inside a template literal. Carriage returns are
+ * escaped too, as a raw one in a template literal is read back as \n.
+ */
+const escapeTemplate = (text: string): string =>
+    text
+        .replace(/[\\`]/g, "\\$&")
+        .replace(/\$\{/g, "\\${")
+        .replace(/\r/g, "\\r");
+
 export const renderModel = async (
     table: Table,
     allTables: Table[],
@@ -82,6 +92,18 @@ export const renderModel = async (
         foreignKeysDef = `\n    foreignKeys: [\n        ${constraints.join(",\n        ")}\n    ],`;
     }
 
+    // Render check constraints, keeping Postgres's form of the expression.
+    // Migrations compare checks by name, so this round-trips cleanly.
+    let checksDef = "";
+    const checks = table.checks ?? [];
+    if (checks.length > 0) {
+        const constraints = checks.map(
+            (check) =>
+                `{ name: ${JSON.stringify(check.name)}, expression: sql\`${escapeTemplate(check.expression)}\` }`,
+        );
+        checksDef = `\n    checks: [\n        ${constraints.join(",\n        ")}\n    ],`;
+    }
+
     // Render relations
     const allForeignKeys = allTables.flatMap((t) => t.foreignKeys);
     const relations = renderRelations(table, allForeignKeys);
@@ -97,13 +119,17 @@ export const renderModel = async (
         table.schema !== "public" ? `\n    schema: "${table.schema}",` : "";
 
     const hasAdditionalSections =
-        primaryKeyDef || uniqueConstraintsDef || foreignKeysDef || relationsDef;
+        primaryKeyDef ||
+        uniqueConstraintsDef ||
+        foreignKeysDef ||
+        checksDef ||
+        relationsDef;
 
     const codeWithoutImports = `
 export const ${modelName} = {${schemaDef}${tableDef}
     fields: {
 ${fields},
-    }${hasAdditionalSections ? "," : ""}${primaryKeyDef}${uniqueConstraintsDef}${foreignKeysDef}${relationsDef}
+    }${hasAdditionalSections ? "," : ""}${primaryKeyDef}${uniqueConstraintsDef}${foreignKeysDef}${checksDef}${relationsDef}
 } as const satisfies ModelDefinition;
 `;
 

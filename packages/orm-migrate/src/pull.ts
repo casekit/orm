@@ -2,6 +2,10 @@ import { orderBy } from "es-toolkit";
 
 import { Orm } from "@casekit/orm";
 
+import {
+    type CheckConstraint,
+    getCheckConstraints,
+} from "./pull/getCheckConstraints.js";
 import { type Column, getColumns } from "./pull/getColumns.js";
 import { type ForeignKey, getForeignKeys } from "./pull/getForeignKeys.js";
 import { type PrimaryKey, getPrimaryKeys } from "./pull/getPrimaryKeys.js";
@@ -18,15 +22,17 @@ export type Table = {
     foreignKeys: ForeignKey[];
     primaryKey: PrimaryKey | null;
     uniqueConstraints: UniqueConstraint[];
+    checks?: CheckConstraint[];
 };
 
 export const pull = async (db: Orm, schemas: string[]): Promise<Table[]> => {
-    const [columns, foreignKeys, primaryKeys, uniqueConstraints] =
+    const [columns, foreignKeys, primaryKeys, uniqueConstraints, checks] =
         await Promise.all([
             db.query(getColumns(schemas)),
             db.query(getForeignKeys(schemas)),
             db.query(getPrimaryKeys(schemas)),
             db.query(getUniqueConstraints(schemas)),
+            db.query(getCheckConstraints(schemas)),
         ]);
 
     const tablesMap = new Map<string, Table>();
@@ -41,6 +47,7 @@ export const pull = async (db: Orm, schemas: string[]): Promise<Table[]> => {
                 foreignKeys: [],
                 primaryKey: null,
                 uniqueConstraints: [],
+                checks: [],
             });
         }
 
@@ -74,6 +81,14 @@ export const pull = async (db: Orm, schemas: string[]): Promise<Table[]> => {
         const table = tablesMap.get(key);
         if (table) {
             table.uniqueConstraints.push(uc);
+        }
+    }
+
+    for (const check of checks) {
+        const key = `${check.schema}.${check.table}`;
+        const table = tablesMap.get(key);
+        if (table) {
+            table.checks?.push(check);
         }
     }
 

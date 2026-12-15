@@ -117,4 +117,37 @@ describe("createTableSql", () => {
             { rollback: true },
         );
     });
+
+    test("includes check constraints", async () => {
+        const config = normalizeConfig({
+            models: {
+                foo: {
+                    fields: {
+                        id: { type: "serial", primaryKey: true },
+                        rating: { type: "smallint" },
+                    },
+                    checks: [
+                        {
+                            name: "foo_rating_check",
+                            expression: sql`rating BETWEEN 1 AND 10`,
+                        },
+                    ],
+                },
+            },
+        });
+
+        const statement = createTableSql(config.models["foo"]!);
+        expect(statement.text).toContain(
+            'CONSTRAINT "foo_rating_check" CHECK (rating BETWEEN 1 AND 10)',
+        );
+        await db.transact(
+            async (db) => {
+                await db.query(statement);
+                await expect(
+                    db.query`INSERT INTO "public"."foo" (rating) VALUES (11)`,
+                ).rejects.toThrow(/foo_rating_check/);
+            },
+            { rollback: true },
+        );
+    });
 });

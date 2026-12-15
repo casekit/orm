@@ -16,6 +16,7 @@ export const populateModels = (
             primaryKey: model.primaryKey ?? null,
             uniqueConstraints: model.uniqueConstraints ?? [],
             foreignKeys: model.foreignKeys ?? [],
+            checks: model.checks ?? [],
             relations: model.relations ?? {},
             fields: mapValues(model.fields, (field, name) =>
                 populateField(config, field, name),

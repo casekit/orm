@@ -725,4 +725,92 @@ describe("renderModel - constraints", () => {
             } as const satisfies ModelDefinition;
         `);
     });
+
+    const checkTable = (checks: { name: string; expression: string }[]) =>
+        ({
+            schema: "public",
+            name: "reviews",
+            columns: [
+                {
+                    schema: "public",
+                    table: "reviews",
+                    column: "rating",
+                    ordinalPosition: 1,
+                    type: "smallint",
+                    default: null,
+                    nullable: false,
+                    udtSchema: "pg_catalog",
+                    udt: "int2",
+                    elementType: null,
+                    elementTypeSchema: null,
+                    cardinality: 0,
+                    size: null,
+                    isSerial: false,
+                },
+            ],
+            foreignKeys: [],
+            primaryKey: null,
+            uniqueConstraints: [],
+            checks: checks.map((c) => ({
+                schema: "public",
+                table: "reviews",
+                ...c,
+            })),
+        }) satisfies Table;
+
+    it("handles check constraints", async () => {
+        const result = await renderModel(
+            checkTable([
+                {
+                    name: "reviews_rating_check",
+                    expression: "((rating >= 1) AND (rating <= 10))",
+                },
+            ]),
+            [],
+        );
+
+        expect(result.trim()).toBe(unindent`
+            import { type ModelDefinition, sql } from "@casekit/orm";
+
+            export const reviews = {
+                fields: {
+                    rating: { type: "smallint" },
+                },
+                checks: [
+                    {
+                        name: "reviews_rating_check",
+                        expression: sql${"`"}((rating >= 1) AND (rating <= 10))${"`"},
+                    },
+                ],
+            } as const satisfies ModelDefinition;
+        `);
+    });
+
+    it("escapes check expressions for a template literal", async () => {
+        const expression = "(rating::text !~ '`\\d${x}')";
+        const result = await renderModel(
+            checkTable([{ name: "reviews_rating_check", expression }]),
+            [],
+        );
+
+        expect(result).toContain(
+            "expression: sql`(rating::text !~ '\\`\\\\d\\${x}')`",
+        );
+    });
+
+    it("escapes carriage returns in check expressions", async () => {
+        const result = await renderModel(
+            checkTable([
+                {
+                    name: "reviews_rating_check",
+                    expression: "(rating::text <> '\r'::text)",
+                },
+            ]),
+            [],
+        );
+
+        expect(result).toContain(
+            "expression: sql`(rating::text <> '\\r'::text)`",
+        );
+    });
 });
