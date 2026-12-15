@@ -48,6 +48,7 @@ interface Config {
     extensions?: readonly string[];
     operators?: OperatorDefinitions;
     logger?: Logger;
+    logQueryValues?: boolean;
 }
 ```
 
