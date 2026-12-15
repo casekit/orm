@@ -53,6 +53,17 @@ const checkOperation = (op: SchemaDiffOperation): SafetyWarning[] => {
                 },
             ];
 
+        case "recreateColumn":
+            return [
+                {
+                    level: "unsafe",
+                    operation: op,
+                    message: `Changing how column "${op.column.name}" in "${op.schema}"."${op.table}" is generated means dropping and re-adding it. This rewrites the table while holding a lock, and drops every index and constraint on the column: casekit adds back the ones it manages, but not any others.`,
+                    suggestion:
+                        "On PostgreSQL 17+, for a stored column whose expression changed, you can instead hand-edit the migration to ALTER COLUMN ... SET EXPRESSION AS (...), which keeps the column's indexes and constraints. Either way, recreate any hand-written indexes on the column.",
+                },
+            ];
+
         case "alterColumn":
             return checkAlterColumn(op);
 

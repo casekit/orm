@@ -221,4 +221,24 @@ describe("checkSafety", () => {
         expect(warnings.filter((w) => w.level === "unsafe")).toHaveLength(3);
         expect(warnings.filter((w) => w.level === "cautious")).toHaveLength(1);
     });
+
+    test("recreating a column is unsafe", () => {
+        const warnings = checkSafety([
+            {
+                type: "recreateColumn",
+                schema: "app",
+                table: "films",
+                column: {
+                    name: "search_title",
+                    type: "text",
+                    nullable: true,
+                    default: null,
+                    generated: { expression: "upper(title)", stored: true },
+                },
+            },
+        ]);
+        expect(warnings).toHaveLength(1);
+        expect(warnings[0]!.level).toBe("unsafe");
+        expect(warnings[0]!.message).toContain("dropping and re-adding it");
+    });
 });

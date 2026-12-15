@@ -33,6 +33,13 @@ export interface ColumnSnapshot {
     type: string;
     nullable: boolean;
     default: string | null;
+    /** Set for generated columns. Missing means the same as null. */
+    generated?: GeneratedColumnSnapshot | null;
+}
+
+export interface GeneratedColumnSnapshot {
+    expression: string;
+    stored: boolean;
 }
 
 export interface ForeignKeySnapshot {

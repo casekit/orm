@@ -330,4 +330,76 @@ describe("operationsToSql", () => {
         expect(sqls[0]![0]).not.toBe(" ");
         expect(sqls[0]![0]).not.toBe("\n");
     });
+
+    describe("generated columns", () => {
+        const searchTitle = (stored: boolean) => ({
+            name: "search_title",
+            type: "text",
+            nullable: false,
+            default: null,
+            generated: { expression: "lower(title)", stored },
+        });
+
+        test("createTable with a stored generated column", () => {
+            const sql = operationToSql({
+                type: "createTable",
+                table: {
+                    schema: "app",
+                    name: "films",
+                    columns: [searchTitle(true)],
+                    primaryKey: { name: null, columns: [] },
+                    foreignKeys: [],
+                    uniqueConstraints: [],
+                },
+            }).text;
+            expect(sql).toContain(
+                '"search_title" text NOT NULL GENERATED ALWAYS AS (lower(title)) STORED',
+            );
+        });
+
+        test("addColumn with a virtual generated column", () => {
+            const sql = operationToSql({
+                type: "addColumn",
+                schema: "app",
+                table: "films",
+                column: searchTitle(false),
+            }).text;
+            expect(sql).toBe(
+                'ALTER TABLE "app"."films" ADD COLUMN "search_title" text NOT NULL GENERATED ALWAYS AS (lower(title)) VIRTUAL;',
+            );
+        });
+
+        test("recreateColumn drops and re-adds the column", () => {
+            const sql = operationToSql({
+                type: "recreateColumn",
+                schema: "app",
+                table: "films",
+                column: searchTitle(true),
+            }).text;
+            expect(sql).toBe(
+                'ALTER TABLE "app"."films" DROP COLUMN "search_title";\n' +
+                    'ALTER TABLE "app"."films" ADD COLUMN "search_title" text NOT NULL GENERATED ALWAYS AS (lower(title)) STORED;',
+            );
+        });
+
+        test("alterColumn drops the expression before other changes", () => {
+            const sql = operationToSql({
+                type: "alterColumn",
+                schema: "app",
+                table: "films",
+                column: "search_title",
+                changes: {
+                    nullable: { from: false, to: true },
+                    generated: {
+                        from: { expression: "lower(title)", stored: true },
+                        to: null,
+                    },
+                },
+            }).text;
+            expect(sql).toBe(
+                'ALTER TABLE "app"."films" ALTER COLUMN "search_title" DROP EXPRESSION;\n' +
+                    'ALTER TABLE "app"."films" ALTER COLUMN "search_title" DROP NOT NULL;',
+            );
+        });
+    });
 });

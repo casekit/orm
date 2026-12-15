@@ -24,6 +24,7 @@ describe("renderType", () => {
         cardinality: cardinality ?? 0,
         size: null,
         isSerial: false,
+        generated: null,
     });
 
     describe("Array types", () => {
