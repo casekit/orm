@@ -17,8 +17,10 @@ export const defaultZodSchema = (type: string): z.ZodType => {
     if (type.startsWith("numeric(")) return z.string();
     if (type.startsWith("timestamp ")) return z.date();
     if (type.startsWith("timestamp(")) return z.date();
+    if (type.startsWith("timestamptz(")) return z.date();
     if (type.startsWith("time ")) return z.string();
     if (type.startsWith("time(")) return z.string();
+    if (type.startsWith("timetz(")) return z.string();
     if (type.startsWith("varchar ")) return z.string();
     if (type.startsWith("varchar(")) return z.string();
     // if (type.startsWith("interval"))

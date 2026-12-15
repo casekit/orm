@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
-import { FieldDefinition, orm, sql } from "@casekit/orm";
+import { BuiltInFieldType, FieldDefinition, orm, sql } from "@casekit/orm";
 import { normalizeConfig } from "@casekit/orm-config";
 import { config } from "@casekit/orm-fixtures";
 import { unindent } from "@casekit/unindent";
@@ -18,7 +18,9 @@ describe("createTableSql", () => {
         await db.close();
     });
 
-    test.for<[FieldDefinition["type"], Partial<FieldDefinition>, string]>([
+    test.for<
+        [BuiltInFieldType, Omit<Partial<FieldDefinition>, "type">, string]
+    >([
         [
             "integer",
             {},

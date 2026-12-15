@@ -40,6 +40,8 @@ test("DefaultFieldType", () => {
     expectTypeOf<DefaultFieldType<"time">>().toEqualTypeOf<string>();
     expectTypeOf<DefaultFieldType<"timetz">>().toEqualTypeOf<string>();
     expectTypeOf<DefaultFieldType<"timestamptz">>().toEqualTypeOf<Date>();
+    expectTypeOf<DefaultFieldType<"timetz(3)">>().toEqualTypeOf<string>();
+    expectTypeOf<DefaultFieldType<"timestamptz(3)">>().toEqualTypeOf<Date>();
     expectTypeOf<DefaultFieldType<"varchar">>().toBeString();
     expectTypeOf<DefaultFieldType<"char">>().toBeString();
     expectTypeOf<DefaultFieldType<"numeric">>().toBeString();
