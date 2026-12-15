@@ -11,7 +11,12 @@ export interface SchemaSnapshot {
 
 export interface ExtensionSnapshot {
     name: string;
-    schema: string;
+    /**
+     * The schema the extension is (or is to be) installed in. In the desired
+     * snapshot, null means "wherever PostgreSQL puts it". Extensions are
+     * diffed by name only, so this is only used when creating one.
+     */
+    schema: string | null;
 }
 
 export interface TableSnapshot {

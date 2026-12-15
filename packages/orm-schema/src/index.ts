@@ -1,3 +1,4 @@
+export type { ExtensionDefinition } from "./definition/ExtensionDefinition.js";
 export type { FieldDefinition } from "./definition/FieldDefinition.js";
 export type { ForeignKeyDefinition } from "./definition/ForeignKeyDefinition.js";
 export type { ModelDefinition } from "./definition/ModelDefinition.js";

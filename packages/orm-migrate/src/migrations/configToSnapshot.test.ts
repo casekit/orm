@@ -209,14 +209,39 @@ describe("configToSnapshot", () => {
                     },
                 },
             },
-            extensions: ["uuid-ossp"],
+            extensions: ["uuid-ossp", { name: "citext", schema: "public" }],
         });
 
         const snapshot = configToSnapshot(db.config);
-        expect(snapshot.extensions).toContainEqual({
-            name: "uuid-ossp",
+        expect(snapshot.extensions).toEqual([
+            { name: "uuid-ossp", schema: null },
+            { name: "citext", schema: "public" },
+        ]);
+    });
+
+    test("lists each extension once, however many schemas there are", () => {
+        const db = orm({
             schema: "app",
+            models: {
+                user: {
+                    fields: {
+                        id: { type: "serial", primaryKey: true },
+                    },
+                },
+                auditLog: {
+                    schema: "audit",
+                    fields: {
+                        id: { type: "serial", primaryKey: true },
+                    },
+                },
+            },
+            extensions: ["pg_trgm"],
         });
+
+        const snapshot = configToSnapshot(db.config);
+        expect(snapshot.extensions).toEqual([
+            { name: "pg_trgm", schema: null },
+        ]);
     });
 
     test("collects schemas from multiple models", () => {

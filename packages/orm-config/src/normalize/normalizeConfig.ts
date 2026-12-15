@@ -14,7 +14,11 @@ export const normalizeConfig = (config: Config): NormalizedConfig => {
         schema: config.schema ?? "public",
         models: mapValues(models, (model) => normalizeModel(models, model)),
         operators: config.operators ?? { where: {} },
-        extensions: config.extensions ?? [],
+        extensions: (config.extensions ?? []).map((ext) =>
+            typeof ext === "string"
+                ? { name: ext, schema: null }
+                : { name: ext.name, schema: ext.schema ?? null },
+        ),
         connection: config.connection ?? null,
         pool: config.pool ?? true,
         logger: config.logger ?? defaultLogger,

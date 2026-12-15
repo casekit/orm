@@ -14,8 +14,8 @@ export interface ColumnChanges {
 export type SchemaDiffOperation =
     | { type: "createSchema"; schema: string }
     | { type: "dropSchema"; schema: string }
-    | { type: "createExtension"; name: string; schema: string }
-    | { type: "dropExtension"; name: string; schema: string }
+    | { type: "createExtension"; name: string; schema: string | null }
+    | { type: "dropExtension"; name: string; schema: string | null }
     | { type: "createTable"; table: TableSnapshot }
     | { type: "dropTable"; schema: string; table: string }
     | {
