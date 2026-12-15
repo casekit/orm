@@ -23,6 +23,7 @@ describe("checkSafety", () => {
                     ],
                     primaryKey: { name: "users_pkey", columns: ["id"] },
                     foreignKeys: [],
+                    indexes: [],
                     uniqueConstraints: [],
                 },
             },
@@ -192,6 +193,53 @@ describe("checkSafety", () => {
         const warnings = checkSafety(ops);
         expect(warnings).toHaveLength(1);
         expect(warnings[0]!.level).toBe("cautious");
+    });
+
+    test("flags createIndex as cautious", () => {
+        const warnings = checkSafety([
+            {
+                type: "createIndex",
+                schema: "app",
+                table: "users",
+                index: {
+                    name: "users_email_idx",
+                    method: "btree",
+                    columns: [
+                        {
+                            column: "email",
+                            order: "asc",
+                            nulls: "last",
+                            opclass: null,
+                        },
+                    ],
+                    expression: null,
+                    where: null,
+                },
+            },
+        ]);
+        expect(warnings).toHaveLength(1);
+        expect(warnings[0]!.level).toBe("cautious");
+        expect(warnings[0]!.message).toContain('"users_email_idx"');
+    });
+
+    test("doesn't flag dropping or renaming an index", () => {
+        expect(
+            checkSafety([
+                {
+                    type: "dropIndex",
+                    schema: "app",
+                    table: "users",
+                    indexName: "users_email_idx",
+                },
+                {
+                    type: "renameIndex",
+                    schema: "app",
+                    table: "users",
+                    oldName: "a",
+                    newName: "b",
+                },
+            ]),
+        ).toEqual([]);
     });
 
     test("collects multiple warnings from multiple operations", () => {

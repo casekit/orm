@@ -1,10 +1,14 @@
-import { NormalizedConfig } from "@casekit/orm-config";
+import {
+    NormalizedConfig,
+    NormalizedIndexDefinition,
+} from "@casekit/orm-config";
 import { SQLStatement } from "@casekit/sql";
 
 import { arrayToSqlArray } from "#push/arrayToSqlArray.js";
 import type {
     ColumnSnapshot,
     ForeignKeySnapshot,
+    IndexSnapshot,
     SchemaSnapshot,
     TableSnapshot,
     UniqueConstraintSnapshot,
@@ -42,6 +46,16 @@ const serialiseDefault = (value: unknown): string | null => {
     // Objects (JSON)
     return `'${JSON.stringify(value)}'`;
 };
+
+export const indexToSnapshot = (
+    index: NormalizedIndexDefinition,
+): IndexSnapshot => ({
+    name: index.name,
+    method: index.method,
+    columns: index.columns.map((column) => ({ ...column })),
+    expression: index.expression ? index.expression.text.trim() : null,
+    where: index.where ? index.where.text.trim() : null,
+});
 
 /**
  * Convert a NormalizedConfig (the desired TypeScript schema state)
@@ -92,6 +106,8 @@ export const configToSnapshot = (config: NormalizedConfig): SchemaSnapshot => {
                 where: uc.where ? uc.where.text.trim() : null,
             }));
 
+        const indexes = model.indexes.map(indexToSnapshot);
+
         return {
             schema: model.schema,
             name: model.table,
@@ -99,6 +115,7 @@ export const configToSnapshot = (config: NormalizedConfig): SchemaSnapshot => {
             primaryKey,
             foreignKeys,
             uniqueConstraints,
+            indexes,
         };
     });
 

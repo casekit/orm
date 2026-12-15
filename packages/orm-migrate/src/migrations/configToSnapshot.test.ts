@@ -199,6 +199,66 @@ describe("configToSnapshot", () => {
         expect(table.uniqueConstraints[0]!.columns).toEqual(["email"]);
     });
 
+    test("converts indexes", () => {
+        const db = orm({
+            schema: "app",
+            models: {
+                film: {
+                    fields: {
+                        id: { type: "serial", primaryKey: true },
+                        title: { type: "text" },
+                        releasedAt: { column: "released_at", type: "date" },
+                    },
+                    indexes: [
+                        {
+                            fields: [
+                                "title",
+                                { field: "releasedAt", order: "desc" },
+                            ],
+                            where: sql` released_at IS NOT NULL `,
+                        },
+                        {
+                            name: "film_title_trgm",
+                            using: "gin",
+                            expression: sql`title gin_trgm_ops`,
+                        },
+                    ],
+                },
+            },
+        });
+
+        const snapshot = configToSnapshot(db.config);
+        expect(snapshot.tables[0]!.indexes).toEqual([
+            {
+                name: "film_title_released_at_idx",
+                method: "btree",
+                columns: [
+                    {
+                        column: "title",
+                        order: "asc",
+                        nulls: "last",
+                        opclass: null,
+                    },
+                    {
+                        column: "released_at",
+                        order: "desc",
+                        nulls: "first",
+                        opclass: null,
+                    },
+                ],
+                expression: null,
+                where: "released_at IS NOT NULL",
+            },
+            {
+                name: "film_title_trgm",
+                method: "gin",
+                columns: [],
+                expression: "title gin_trgm_ops",
+                where: null,
+            },
+        ]);
+    });
+
     test("converts extensions", () => {
         const db = orm({
             schema: "app",

@@ -51,6 +51,7 @@ describe("renderModel - constraints", () => {
                 constraintName: "users_pkey",
                 columns: ["id"],
             },
+            indexes: [],
             uniqueConstraints: [],
         };
 
@@ -129,6 +130,7 @@ describe("renderModel - constraints", () => {
                 constraintName: "user_roles_pkey",
                 columns: ["user_id", "role_id"],
             },
+            indexes: [],
             uniqueConstraints: [],
         };
 
@@ -189,6 +191,7 @@ describe("renderModel - constraints", () => {
             ],
             foreignKeys: [],
             primaryKey: null,
+            indexes: [],
             uniqueConstraints: [
                 {
                     schema: "public",
@@ -256,6 +259,7 @@ describe("renderModel - constraints", () => {
             ],
             foreignKeys: [],
             primaryKey: null,
+            indexes: [],
             uniqueConstraints: [
                 {
                     schema: "public",
@@ -343,6 +347,7 @@ describe("renderModel - constraints", () => {
             ],
             foreignKeys: [],
             primaryKey: null,
+            indexes: [],
             uniqueConstraints: [
                 {
                     schema: "public",
@@ -428,6 +433,7 @@ describe("renderModel - constraints", () => {
             ],
             foreignKeys: [],
             primaryKey: null,
+            indexes: [],
             uniqueConstraints: [
                 {
                     schema: "public",
@@ -511,6 +517,7 @@ describe("renderModel - constraints", () => {
                 },
             ],
             primaryKey: null,
+            indexes: [],
             uniqueConstraints: [],
         };
 
@@ -592,6 +599,7 @@ describe("renderModel - constraints", () => {
                 },
             ],
             primaryKey: null,
+            indexes: [],
             uniqueConstraints: [],
         };
 
@@ -691,6 +699,7 @@ describe("renderModel - constraints", () => {
                 },
             ],
             primaryKey: null,
+            indexes: [],
             uniqueConstraints: [],
         };
 

@@ -1,6 +1,7 @@
 import type {
     ColumnSnapshot,
     ForeignKeySnapshot,
+    IndexSnapshot,
     TableSnapshot,
     UniqueConstraintSnapshot,
 } from "../types.js";
@@ -72,6 +73,25 @@ export type SchemaDiffOperation =
       }
     | {
           type: "renameUniqueConstraint";
+          schema: string;
+          table: string;
+          oldName: string;
+          newName: string;
+      }
+    | {
+          type: "createIndex";
+          schema: string;
+          table: string;
+          index: IndexSnapshot;
+      }
+    | {
+          type: "dropIndex";
+          schema: string;
+          table: string;
+          indexName: string;
+      }
+    | {
+          type: "renameIndex";
           schema: string;
           table: string;
           oldName: string;

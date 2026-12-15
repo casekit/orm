@@ -40,6 +40,7 @@ describe("renderRelations", () => {
         name: "posts",
         columns: [createColumn("id"), createColumn("user_id")],
         primaryKey: null,
+        indexes: [],
         uniqueConstraints: [],
         foreignKeys: [],
         ...overrides,
