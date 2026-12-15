@@ -28,11 +28,96 @@ describe("getUniqueConstraints", () => {
 
     beforeEach(async () => {
         await db.query`DROP SCHEMA IF EXISTS "migrate-get-unique-constraints-test" CASCADE;`;
+        await db.query`DROP SCHEMA IF EXISTS "migrate-get-unique-constraints-other" CASCADE;`;
         await db.query`CREATE SCHEMA IF NOT EXISTS "migrate-get-unique-constraints-test";`;
     });
 
     afterEach(async () => {
         await db.query`DROP SCHEMA IF EXISTS "migrate-get-unique-constraints-test" CASCADE;`;
+        await db.query`DROP SCHEMA IF EXISTS "migrate-get-unique-constraints-other" CASCADE;`;
+    });
+
+    test("leaves out expression-only unique indexes", async () => {
+        await db.transact(
+            async (db) => {
+                await db.query(sql`
+                    CREATE TABLE "migrate-get-unique-constraints-test"."users" (
+                        "id" SERIAL PRIMARY KEY,
+                        "email" TEXT NOT NULL
+                    );
+                `);
+                await db.query(sql`
+                    CREATE UNIQUE INDEX "idx_users_lower_email" ON "migrate-get-unique-constraints-test"."users" (lower("email"));
+                `);
+
+                const result = await db.query(
+                    getUniqueConstraints([
+                        "migrate-get-unique-constraints-test",
+                    ]),
+                );
+                expect(result).toEqual([]);
+            },
+            { rollback: true },
+        );
+    });
+
+    test("finds a unique index named like a primary key in another schema", async () => {
+        await db.transact(
+            async (db) => {
+                await db.query(sql`
+                    CREATE SCHEMA "migrate-get-unique-constraints-other";
+                `);
+                await db.query(sql`
+                    CREATE TABLE "migrate-get-unique-constraints-other"."accounts" (
+                        "id" INTEGER CONSTRAINT "shared_name" PRIMARY KEY
+                    );
+                `);
+                await db.query(sql`
+                    CREATE TABLE "migrate-get-unique-constraints-test"."users" (
+                        "id" SERIAL PRIMARY KEY,
+                        "email" TEXT NOT NULL
+                    );
+                `);
+                await db.query(sql`
+                    CREATE UNIQUE INDEX "shared_name" ON "migrate-get-unique-constraints-test"."users" ("email");
+                `);
+
+                const result = await db.query(
+                    getUniqueConstraints([
+                        "migrate-get-unique-constraints-test",
+                    ]),
+                );
+                expect(result).toEqual([
+                    expect.objectContaining({
+                        name: "shared_name",
+                        columns: ["email"],
+                    }),
+                ]);
+            },
+            { rollback: true },
+        );
+    });
+
+    test("leaves out the index behind an exclusion constraint", async () => {
+        await db.transact(
+            async (db) => {
+                await db.query(sql`
+                    CREATE TABLE "migrate-get-unique-constraints-test"."bookings" (
+                        "id" SERIAL PRIMARY KEY,
+                        "during" TSRANGE NOT NULL,
+                        CONSTRAINT "no_overlap" EXCLUDE USING gist ("during" WITH &&)
+                    );
+                `);
+
+                const result = await db.query(
+                    getUniqueConstraints([
+                        "migrate-get-unique-constraints-test",
+                    ]),
+                );
+                expect(result).toEqual([]);
+            },
+            { rollback: true },
+        );
     });
 
     test("with an empty database it returns no unique constraints", async () => {
