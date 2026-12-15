@@ -1,5 +1,5 @@
 import pg from "pg";
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { normalizeConfig } from "@casekit/orm-config";
 import { models } from "@casekit/orm-fixtures";
@@ -142,6 +142,86 @@ describe("Connection", () => {
             const result = await connection.query(sql`SELECT ${1}::int as num`);
             expect(result.rows[0]!["num"]).toBe(1);
         });
+    });
+});
+
+describe("Connection with an existing pg.Pool", () => {
+    const logger = mockLogger();
+    let pool: pg.Pool;
+    let connection: Connection;
+
+    beforeEach(() => {
+        logger.clear();
+        pool = new pg.Pool();
+        connection = new Connection(
+            normalizeConfig({ models, connection: pool, logger }),
+        );
+    });
+
+    afterEach(async () => {
+        if (connection.open) {
+            await connection.close();
+        }
+        if (!pool.ended) {
+            await pool.end();
+        }
+    });
+
+    test("runs queries through the given pool", async () => {
+        const query = vi.spyOn(pool, "query");
+        await connection.connect();
+
+        const result = await connection.query(sql`SELECT ${1}::int as num`);
+
+        expect(result.rows[0]!["num"]).toBe(1);
+        expect(query).toHaveBeenCalledTimes(1);
+    });
+
+    test("runs transactions on a client from the given pool", async () => {
+        const connect = vi.spyOn(pool, "connect");
+        await connection.connect();
+
+        const tx = await connection.startTransaction();
+        await tx.query(sql`SELECT 1`);
+        await tx.commit();
+
+        expect(connect).toHaveBeenCalledTimes(1);
+        expect(pool.idleCount).toBe(1);
+    });
+
+    test("doesn't end the pool on close, as it doesn't own it", async () => {
+        await connection.connect();
+        await connection.close();
+
+        expect(connection.open).toBe(false);
+        expect(pool.ended).toBe(false);
+        const result = await pool.query<{ num: number }>(
+            "SELECT 1::int as num",
+        );
+        expect(result.rows[0]!.num).toBe(1);
+    });
+
+    test("can be closed and reconnected, still using the pool", async () => {
+        await connection.connect();
+        await connection.close();
+        await connection.connect();
+
+        const result = await connection.query(sql`SELECT ${2}::int as num`);
+        expect(result.rows[0]!["num"]).toBe(2);
+    });
+});
+
+describe("Connection with its own pool", () => {
+    test("ends the pool it created on close", async () => {
+        const end = vi.spyOn(pg.Pool.prototype, "end");
+        const connection = new Connection(
+            normalizeConfig({ models, pool: true, logger: mockLogger() }),
+        );
+
+        await connection.connect();
+        await connection.close();
+
+        expect(end).toHaveBeenCalledTimes(1);
     });
 });
 
