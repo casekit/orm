@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import { sql } from "@casekit/sql";
+import { pretty } from "@casekit/sql/pretty";
 import { unindent } from "@casekit/unindent";
 
 import { createToSql } from "./createToSql.js";
@@ -14,7 +15,7 @@ describe("createToSql", () => {
             returning: [],
         });
 
-        expect(result.pretty).toBe(unindent`            
+        expect(pretty(result)).toBe(unindent`            
             INSERT INTO
                 "orm"."users" AS "u" ("name", "email")
             VALUES
@@ -31,7 +32,7 @@ describe("createToSql", () => {
             returning: [],
         });
 
-        expect(result.pretty).toBe(unindent`
+        expect(pretty(result)).toBe(unindent`
             INSERT INTO
                 "orm"."users" AS "u"
             DEFAULT VALUES
@@ -53,7 +54,7 @@ describe("createToSql", () => {
             onConflict: { do: "nothing", target: null },
         });
 
-        expect(result.pretty).toBe(unindent`
+        expect(pretty(result)).toBe(unindent`
             INSERT INTO
                 "public"."users" AS "u" ("name")
             VALUES
@@ -77,7 +78,7 @@ describe("createToSql", () => {
             onConflict: { do: "nothing", target: ["email"] },
         });
 
-        expect(result.pretty).toBe(unindent`
+        expect(pretty(result)).toBe(unindent`
             INSERT INTO
                 "public"."users" AS "u" ("email")
             VALUES
@@ -108,7 +109,7 @@ describe("createToSql", () => {
             },
         });
 
-        expect(result.pretty).toBe(unindent`
+        expect(pretty(result)).toBe(unindent`
             INSERT INTO
                 "public"."users" AS "u" ("id", "email", "name")
             VALUES
@@ -159,7 +160,7 @@ describe("createToSql", () => {
             returning: [{ name: "id", alias: "u_0", path: ["id"] }],
         });
 
-        expect(result.pretty).toBe(unindent`
+        expect(pretty(result)).toBe(unindent`
             INSERT INTO
                 "public"."users" AS "u" ("name")
             VALUES
@@ -191,7 +192,7 @@ describe("createToSql", () => {
             ],
         });
 
-        expect(result.pretty).toBe(unindent`
+        expect(pretty(result)).toBe(unindent`
             INSERT INTO
                 "public"."users" AS "u" ("name", "email", "age")
             VALUES
@@ -235,7 +236,7 @@ describe("createToSql", () => {
             ],
         });
 
-        expect(result.pretty).toBe(unindent`
+        expect(pretty(result)).toBe(unindent`
             INSERT INTO
                 "public"."posts" AS "p" ("title", "content", "tags")
             VALUES
@@ -272,7 +273,7 @@ describe("createToSql", () => {
             onConflict: { do: "nothing", target: null },
         });
 
-        expect(result.pretty).toBe(unindent`
+        expect(pretty(result)).toBe(unindent`
             INSERT INTO
                 "public"."users" AS "u"
             DEFAULT VALUES

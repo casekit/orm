@@ -5,6 +5,7 @@ import {
     NormalizedForeignKeyDefinition,
     NormalizedModelDefinition,
 } from "@casekit/orm-config";
+import { pretty } from "@casekit/sql/pretty";
 import { unindent } from "@casekit/unindent";
 
 import { createForeignKeyConstraintSql } from "./createForeignKeyConstraintSql.js";
@@ -149,7 +150,7 @@ describe("createForeignKeyConstraintSql", () => {
     ])("%s", async ([_, model, fk, expected]) => {
         const statement = createForeignKeyConstraintSql(model, fk);
 
-        expect(statement.pretty).toEqual(expected);
+        expect(pretty(statement)).toEqual(expected);
 
         await db.transact(
             async (db) => {

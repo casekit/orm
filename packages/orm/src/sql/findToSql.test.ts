@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import { sql } from "@casekit/sql";
+import { pretty } from "@casekit/sql/pretty";
 import { unindent } from "@casekit/unindent";
 
 import { findToSql } from "./findToSql.js";
@@ -23,7 +24,7 @@ describe("findToSql", () => {
             tableIndex: 0,
         });
 
-        expect(statement.pretty).toBe(unindent`
+        expect(pretty(statement)).toBe(unindent`
             SELECT
                 "a"."id" AS "a_0",
                 "a"."name" AS "a_1"
@@ -73,7 +74,7 @@ describe("findToSql", () => {
             tableIndex: 0,
         });
 
-        expect(statement.pretty).toBe(unindent`
+        expect(pretty(statement)).toBe(unindent`
             SELECT
                 "a"."id" AS "a_0",
                 "b"."name" AS "b_0"
@@ -128,7 +129,7 @@ describe("findToSql", () => {
             tableIndex: 0,
         });
 
-        expect(statement.pretty).toBe(unindent`
+        expect(pretty(statement)).toBe(unindent`
             SELECT
                 "a"."id" AS "a_0",
                 "b"."name" AS "b_0"
@@ -161,7 +162,7 @@ describe("findToSql", () => {
             tableIndex: 0,
         });
 
-        expect(statement.pretty).toBe(unindent`
+        expect(pretty(statement)).toBe(unindent`
             SELECT
                 "a"."id" AS "a_0"
             FROM
@@ -187,7 +188,7 @@ describe("findToSql", () => {
             tableIndex: 0,
         });
 
-        expect(statement.pretty).toBe(unindent`
+        expect(pretty(statement)).toBe(unindent`
             SELECT
                 "a"."id" AS "a_0"
             FROM
@@ -227,7 +228,7 @@ describe("findToSql", () => {
             tableIndex: 0,
         });
 
-        expect(statement.pretty).toBe(unindent`
+        expect(pretty(statement)).toBe(unindent`
             SELECT
                 "b".*
             FROM
@@ -299,7 +300,7 @@ describe("findToSql", () => {
             tableIndex: 0,
         });
 
-        expect(statement.pretty).toBe(unindent`
+        expect(pretty(statement)).toBe(unindent`
             SELECT
                 "c".*
             FROM
@@ -354,7 +355,7 @@ describe("findToSql", () => {
             },
         });
 
-        expect(statement.pretty).toBe(unindent`
+        expect(pretty(statement)).toBe(unindent`
             SELECT
                 "b".*
             FROM
@@ -403,7 +404,7 @@ describe("findToSql", () => {
             tableIndex: 0,
         });
 
-        expect(statement.pretty).toBe(unindent`
+        expect(pretty(statement)).toBe(unindent`
             SELECT
                 "b".*
             FROM
@@ -537,7 +538,7 @@ describe("findToSql", () => {
             tableIndex: 0,
         });
 
-        expect(statement.pretty).toBe(unindent`
+        expect(pretty(statement)).toBe(unindent`
             SELECT
                 "a"."id" AS "a_0",
                 "a"."title" AS "a_1",

@@ -227,3 +227,24 @@ const booksQuery = sql(BookCountResult)`
 const totals = await db.query(booksQuery)
 // => { name: string, total: number }[]
 ```
+## Pretty-printing SQL
+
+To format a statement for reading (in tests, snapshots or while debugging), use `pretty` from `@casekit/sql/pretty`:
+
+```typescript
+import { sql } from "@casekit/sql";
+import { pretty } from "@casekit/sql/pretty";
+
+const statement = sql`select id, name from users where id = ${1}`;
+
+console.log(pretty(statement));
+// select
+//     id,
+//     name
+// from
+//     users
+// where
+//     id = $1
+```
+
+It's a separate entry point so the SQL formatter is only bundled by code that imports it. `statement.text` gives the unformatted SQL.

@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { unindent } from "@casekit/unindent";
 
+import { pretty } from "./pretty.js";
 import { SQLStatement, sql } from "./sql.js";
 
 describe("sql", () => {
@@ -144,7 +145,7 @@ describe("sql", () => {
             SELECT id FROM animals
             WHERE id IN (${subquery2})
         `;
-        expect(statement.pretty).toEqual(unindent`
+        expect(pretty(statement)).toEqual(unindent`
             SELECT
                 id
             FROM
@@ -292,7 +293,7 @@ describe("sql.join", () => {
 
         statement.append`AND author = ${"Stewart Home"}`;
 
-        expect(statement.pretty).toEqual(unindent`
+        expect(pretty(statement)).toEqual(unindent`
             SELECT
                 title
             FROM
@@ -310,7 +311,7 @@ describe("sql.join", () => {
 
         statement.append`SELECT title FROM posts`;
 
-        expect(statement.pretty).toEqual(unindent`
+        expect(pretty(statement)).toEqual(unindent`
             SELECT
                 title
             FROM
