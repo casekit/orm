@@ -19,7 +19,7 @@
         "dotenv": "^18.0.10",
         "es-toolkit": "^1.54.0",
         "pluralize": "^8.0.0",
-        "tsx": "^4.23.15",
+        "tsx": "^4.23.16",
         "yargs": "^18.2.1"
     },
     "devDependencies": {
