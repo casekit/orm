@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, test } from "vitest";
 
 import type { Column, Table } from "@casekit/orm-migrate";
 
@@ -245,7 +245,7 @@ describe("renderFieldDefinition", () => {
         expect(renderFieldDefinition(column, table)).toBe('{ type: "text[]" }');
     });
 
-    it("renders stored generated columns", () => {
+    test("renders stored generated columns", () => {
         const column = createColumn({
             column: "search_title",
             nullable: true,
@@ -257,7 +257,7 @@ describe("renderFieldDefinition", () => {
         );
     });
 
-    it("renders virtual generated columns", () => {
+    test("renders virtual generated columns", () => {
         const column = createColumn({
             column: "total",
             type: "integer",
@@ -269,7 +269,7 @@ describe("renderFieldDefinition", () => {
         );
     });
 
-    it("escapes backticks in generated expressions", () => {
+    test("escapes backticks in generated expressions", () => {
         const column = createColumn({
             column: "odd",
             generated: { expression: "'`${x}'", stored: true },

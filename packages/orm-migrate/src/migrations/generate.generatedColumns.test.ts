@@ -140,6 +140,33 @@ describe("generate with generated columns", () => {
             expect(row).toMatchObject({ search_title: "BRIEF ENCOUNTER" });
         });
 
+        test("makes a generated column plain before a type change to the column it used", async () => {
+            const { generated: _, ...plain } = stored;
+            const row = await migrate({
+                id,
+                title: { type: "varchar(50)" },
+                year,
+                nextYear,
+                searchTitle: plain,
+            });
+            expect(row).toMatchObject({ search_title: "brief encounter" });
+        });
+
+        test("makes a generated column plain before recreating the column it used", async () => {
+            const { generated: _, ...plain } = stored;
+            const row = await migrate({
+                id,
+                title: { type: "text", generated: sql`upper(search_title)` },
+                year,
+                nextYear,
+                searchTitle: plain,
+            });
+            expect(row).toMatchObject({
+                title: "BRIEF ENCOUNTER",
+                search_title: "brief encounter",
+            });
+        });
+
         test("drops a generated primary key column", async () => {
             const withKey = {
                 id: { type: "serial" },
