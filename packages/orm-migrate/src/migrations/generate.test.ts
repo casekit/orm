@@ -155,6 +155,25 @@ describe("generate with check constraints", () => {
         expect(second).toBeNull();
     });
 
+    test("sees no changes to a table with a check but no columns", async () => {
+        const makeDb = () =>
+            orm({
+                schema: checksSchema,
+                models: {
+                    review: {
+                        fields: {},
+                        checks: [
+                            { name: "review_check", expression: sql`TRUE` },
+                        ],
+                    },
+                },
+            }) as unknown as ReturnType<typeof makeChecksDb>;
+
+        const first = await generateAndApply(makeDb());
+        expect(first?.sql).toContain('CONSTRAINT "review_check" CHECK (TRUE)');
+        expect(await generateAndApply(makeDb())).toBeNull();
+    });
+
     test("adds and drops checks on an existing table", async () => {
         await generateAndApply(makeChecksDb([ratingCheck]));
 

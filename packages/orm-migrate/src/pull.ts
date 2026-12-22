@@ -37,27 +37,33 @@ export const pull = async (db: Orm, schemas: string[]): Promise<Table[]> => {
 
     const tablesMap = new Map<string, Table>();
 
-    for (const column of orderBy(columns, ["ordinalPosition"], ["asc"])) {
-        const key = `${column.schema}.${column.table}`;
-        if (!tablesMap.has(key)) {
-            tablesMap.set(key, {
-                schema: column.schema,
-                name: column.table,
-                columns: [],
-                foreignKeys: [],
-                primaryKey: null,
-                uniqueConstraints: [],
-                checks: [],
-            });
-        }
+    const getOrAddTable = (schema: string, name: string): Table => {
+        const key = `${schema}.${name}`;
+        const existing = tablesMap.get(key);
+        if (existing) return existing;
+        const table: Table = {
+            schema,
+            name,
+            columns: [],
+            foreignKeys: [],
+            primaryKey: null,
+            uniqueConstraints: [],
+            checks: [],
+        };
+        tablesMap.set(key, table);
+        return table;
+    };
 
+    for (const column of orderBy(columns, ["ordinalPosition"], ["asc"])) {
         // Normalize the default value using pullDefault
         const normalizedColumn = {
             ...column,
             default: pullDefault(column.default),
         };
 
-        tablesMap.get(key)!.columns.push(normalizedColumn);
+        getOrAddTable(column.schema, column.table).columns.push(
+            normalizedColumn,
+        );
     }
 
     for (const fk of foreignKeys) {
@@ -85,11 +91,8 @@ export const pull = async (db: Orm, schemas: string[]): Promise<Table[]> => {
     }
 
     for (const check of checks) {
-        const key = `${check.schema}.${check.table}`;
-        const table = tablesMap.get(key);
-        if (table) {
-            table.checks?.push(check);
-        }
+        // A table with a constant check may have no columns.
+        getOrAddTable(check.schema, check.table).checks?.push(check);
     }
 
     return orderBy(
