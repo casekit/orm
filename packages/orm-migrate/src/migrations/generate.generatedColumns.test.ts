@@ -208,6 +208,61 @@ describe("generate with generated columns", () => {
         });
     });
 
+    test("virtual generated columns are pushed, pulled and migrated", async (ctx) => {
+        const lower = {
+            column: "search_title",
+            type: "text",
+            generated: { expression: sql`lower(title)`, stored: false },
+        } as const;
+        const upper = {
+            ...lower,
+            generated: { expression: sql`upper(title)`, stored: false },
+        };
+        const { unique: _, ...storedLower } = stored;
+        const plain = {
+            column: "search_title",
+            type: "text",
+            nullable: true,
+        } as const;
+
+        const isSupported = await withDb(stored, async (db) => {
+            const [version] = await db.query<{
+                num: number;
+            }>`SELECT current_setting('server_version_num')::int AS num`;
+            return version!.num >= 180000;
+        });
+        // Virtual generated columns are new in PostgreSQL 18
+        if (!isSupported) return ctx.skip();
+
+        await withDb(lower, async (db) => {
+            await db.query`DROP SCHEMA "migrate-generate-generated-test" CASCADE;`;
+            await push(db);
+            expect(await generate(db)).toBeNull();
+            await db.query`INSERT INTO "migrate-generate-generated-test"."film" (title, year) VALUES ('Brief Encounter', 1945)`;
+        });
+
+        for (const [field, value] of [
+            [upper, "BRIEF ENCOUNTER"],
+            [storedLower, "brief encounter"],
+            [upper, "BRIEF ENCOUNTER"],
+            // There's no stored data to keep
+            [plain, null],
+        ] as const) {
+            await withDb(field, async (db) => {
+                const result = await generate(db);
+                expect(result?.operations.map((op) => op.type)).toEqual([
+                    "dropColumn",
+                    "addColumn",
+                ]);
+                await db.query(new SQLStatement(result!.sql));
+                const [row] =
+                    await db.query`SELECT search_title FROM "migrate-generate-generated-test"."film"`;
+                expect(row).toEqual({ search_title: value });
+                expect(await generate(db)).toBeNull();
+            });
+        }
+    });
+
     test("push accepts an expression ending in a comment", async () => {
         const commented = { ...stored, generated: sql`lower(title) -- search` };
         await withDb(commented, async (db) => {

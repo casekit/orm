@@ -101,7 +101,7 @@ describe("generated columns", () => {
         });
     });
 
-    test("upserts can target and return generated columns", async () => {
+    test("upserts can return generated columns", async () => {
         await withFilms(db, async (db) => {
             await db.createOne("film", {
                 values: { title: "Brief Encounter", year: 1944 },
@@ -116,6 +116,78 @@ describe("generated columns", () => {
                 searchTitle: "brief encounter",
             });
         });
+    });
+
+    test("upserts can use a generated column as the conflict target", async () => {
+        await withFilms(db, async (db) => {
+            await db.query(
+                sql`CREATE UNIQUE INDEX ON orm.generated_film (search_title)`,
+            );
+            await db.createOne("film", {
+                values: { title: "Brief Encounter", year: 1944 },
+            });
+            const updated = await db.createOne("film", {
+                values: { title: "BRIEF ENCOUNTER", year: 1945 },
+                onConflict: {
+                    do: "update",
+                    target: ["searchTitle"],
+                    set: ["title", "year"],
+                },
+                returning: ["title", "year", "searchTitle"],
+            });
+            expect(updated).toEqual({
+                title: "BRIEF ENCOUNTER",
+                year: 1945,
+                searchTitle: "brief encounter",
+            });
+
+            await db.createOne("film", {
+                values: { title: "brief encounter", year: 2000 },
+                onConflict: { do: "nothing", target: ["searchTitle"] },
+            });
+            expect(
+                await db.findMany("film", { select: ["title", "year"] }),
+            ).toEqual([{ title: "BRIEF ENCOUNTER", year: 1945 }]);
+        });
+    });
+
+    test("virtual generated columns can be written around, read and filtered on", async (ctx) => {
+        await db.transact(
+            async (db) => {
+                const [version] = await db.query<{
+                    num: number;
+                }>`SELECT current_setting('server_version_num')::int AS num`;
+                // Virtual generated columns are new in PostgreSQL 18
+                if (version!.num < 180000) return ctx.skip();
+                await db.query(sql`
+                    CREATE TABLE orm.generated_film (
+                        id serial PRIMARY KEY,
+                        title text NOT NULL UNIQUE,
+                        year integer NOT NULL,
+                        search_title text GENERATED ALWAYS AS (lower(title)) VIRTUAL
+                    )
+                `);
+                const created = await db.createOne("film", {
+                    values: { title: "Brief Encounter", year: 1945 },
+                    returning: ["id", "searchTitle"],
+                });
+                expect(created.searchTitle).toBe("brief encounter");
+
+                const updated = await db.updateOne("film", {
+                    set: { title: "The Third Man" },
+                    where: { id: created.id },
+                    returning: ["searchTitle"],
+                });
+                expect(updated.searchTitle).toBe("the third man");
+
+                const found = await db.findOne("film", {
+                    select: ["title"],
+                    where: { searchTitle: "the third man" },
+                });
+                expect(found.title).toBe("The Third Man");
+            },
+            { rollback: true },
+        );
     });
 
     test("createOne refuses a value for a generated column", async () => {
