@@ -257,7 +257,15 @@ const diffTable = (
     // 6. Drop columns
     for (const [name] of currentColMap) {
         if (!desiredColMap.has(name)) {
-            ops.push({ type: "dropColumn", schema, table, column: name });
+            ops.push({
+                type: "dropColumn",
+                schema,
+                table,
+                column: name,
+                ...(currentColMap.get(name)?.generated
+                    ? { generated: true }
+                    : {}),
+            });
         }
     }
 

@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vitest";
 
+import type { ColumnSnapshot, SchemaSnapshot } from "../types.js";
 import { applyRenames, detectPotentialRenames } from "./detectRenames.js";
+import { diffSnapshots } from "./diffSnapshots.js";
 import type { SchemaDiffOperation } from "./types.js";
 
 describe("detectPotentialRenames", () => {
@@ -96,6 +98,40 @@ describe("detectPotentialRenames", () => {
             },
         ];
         expect(detectPotentialRenames(ops)).toEqual([]);
+    });
+
+    test("does not offer a dropped generated column as a rename source", () => {
+        const column = {
+            name: "old_title",
+            type: "text",
+            nullable: true,
+            default: null,
+        };
+        const snapshot = (col: ColumnSnapshot): SchemaSnapshot => ({
+            schemas: ["app"],
+            extensions: [],
+            tables: [
+                {
+                    schema: "app",
+                    name: "films",
+                    columns: [col],
+                    primaryKey: { name: null, columns: [] },
+                    foreignKeys: [],
+                    uniqueConstraints: [],
+                },
+            ],
+        });
+        const generated = { expression: "lower(title)", stored: true };
+        const desired = snapshot({ ...column, name: "new_title" });
+
+        expect(
+            detectPotentialRenames(
+                diffSnapshots(snapshot({ ...column, generated }), desired),
+            ),
+        ).toEqual([]);
+        expect(
+            detectPotentialRenames(diffSnapshots(snapshot(column), desired)),
+        ).toHaveLength(1);
     });
 
     test("does not pair drop and add from different tables", () => {

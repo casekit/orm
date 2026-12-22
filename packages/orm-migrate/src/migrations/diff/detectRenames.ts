@@ -97,17 +97,17 @@ export const detectPotentialRenames = (
 
 /**
  * Check if a drop and add could reasonably be a rename.
- * Currently just checks that they're in the same table.
+ * Currently just checks that they're in the same table, and not generated.
  * More sophisticated checks could be added later.
  */
 const columnsCouldBeRename = (
-    _drop: SchemaDiffOperation & { type: "dropColumn" },
+    drop: SchemaDiffOperation & { type: "dropColumn" },
     add: SchemaDiffOperation & { type: "addColumn" },
 ): boolean => {
-    // A rename keeps the old column's definition, so it can't turn a
-    // column into a generated one. A generated column's values are
-    // computed anyway, so dropping and adding it loses nothing.
-    if (add.column.generated) return false;
+    // A rename keeps the old column's definition, so it can't turn a plain
+    // column into a generated one, or a generated column into a plain one
+    // (which would leave it rejecting writes).
+    if (drop.generated || add.column.generated) return false;
 
     // Otherwise any drop+add in the same table is a potential rename
     // The user will confirm via prompt

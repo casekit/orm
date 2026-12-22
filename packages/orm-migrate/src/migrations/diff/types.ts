@@ -34,7 +34,14 @@ export type SchemaDiffOperation =
           table: string;
           column: ColumnSnapshot;
       }
-    | { type: "dropColumn"; schema: string; table: string; column: string }
+    | {
+          type: "dropColumn";
+          schema: string;
+          table: string;
+          column: string;
+          /** Set if the dropped column is generated. */
+          generated?: true;
+      }
     | {
           type: "renameColumn";
           schema: string;
