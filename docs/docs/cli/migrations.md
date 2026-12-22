@@ -139,6 +139,7 @@ These operations may cause issues on large tables:
 
 - **Adding foreign keys** — Validates all existing rows while holding a lock
 - **Adding unique constraints** — Blocks writes while building the index
+- **Adding stored generated columns** — Rewrites the entire table, blocking reads and writes. Virtual ones (PostgreSQL 18+) don't
 - **Setting NOT NULL** — Scans the entire table while holding a lock
 
 When unsafe operations are detected, you'll be prompted to confirm:

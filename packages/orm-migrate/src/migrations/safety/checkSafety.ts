@@ -11,12 +11,27 @@ import type { SafetyWarning } from "./types.js";
 export const checkSafety = (ops: SchemaDiffOperation[]): SafetyWarning[] => {
     const warnings: SafetyWarning[] = [];
 
+    // The warning for dropping a recreated column covers adding it back
+    const recreated = new Set<string>();
+
     for (const op of ops) {
+        if (op.type === "dropColumn" && op.recreated) {
+            recreated.add(columnKey(op, op.column));
+        }
+        if (
+            op.type === "addColumn" &&
+            recreated.has(columnKey(op, op.column.name))
+        ) {
+            continue;
+        }
         warnings.push(...checkOperation(op));
     }
 
     return warnings;
 };
+
+const columnKey = (op: { schema: string; table: string }, column: string) =>
+    JSON.stringify([op.schema, op.table, column]);
 
 const checkOperation = (op: SchemaDiffOperation): SafetyWarning[] => {
     switch (op.type) {
@@ -28,6 +43,20 @@ const checkOperation = (op: SchemaDiffOperation): SafetyWarning[] => {
                     message: `Dropping table "${op.schema}"."${op.table}" will cause permanent data loss.`,
                     suggestion:
                         "Ensure all data has been migrated before dropping. Consider renaming the table first to verify nothing depends on it.",
+                },
+            ];
+
+        case "addColumn":
+            // A virtual generated column is computed when it's read, so
+            // adding one doesn't touch the rows
+            if (!op.column.generated?.stored) return [];
+            return [
+                {
+                    level: "cautious",
+                    operation: op,
+                    message: `Adding stored generated column "${op.column.name}" to "${op.schema}"."${op.table}" will rewrite the entire table, blocking reads and writes.`,
+                    suggestion:
+                        "For large tables, consider a virtual generated column (PostgreSQL 18+), or a plain column that a trigger keeps up to date and that you backfill in batches.",
                 },
             ];
 

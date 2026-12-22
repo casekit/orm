@@ -222,6 +222,60 @@ describe("checkSafety", () => {
         expect(warnings.filter((w) => w.level === "cautious")).toHaveLength(1);
     });
 
+    test("adding a stored generated column is cautious, a virtual or plain one is safe", () => {
+        const add = (generated?: { expression: string; stored: boolean }) =>
+            checkSafety([
+                {
+                    type: "addColumn",
+                    schema: "app",
+                    table: "films",
+                    column: {
+                        name: "search_title",
+                        type: "text",
+                        nullable: true,
+                        default: null,
+                        ...(generated && { generated }),
+                    },
+                },
+            ]);
+        const expression = "lower(title)";
+
+        const warnings = add({ expression, stored: true });
+        expect(warnings).toHaveLength(1);
+        expect(warnings[0]!.level).toBe("cautious");
+        expect(warnings[0]!.message).toContain("rewrite the entire table");
+        expect(add({ expression, stored: false })).toEqual([]);
+        expect(add()).toEqual([]);
+    });
+
+    test("recreating a column gives one warning, not another for adding it back", () => {
+        const table = { schema: "app", table: "films" };
+        const add = (name: string): SchemaDiffOperation => ({
+            type: "addColumn",
+            ...table,
+            column: {
+                name,
+                type: "text",
+                nullable: true,
+                default: null,
+                generated: { expression: "upper(title)", stored: true },
+            },
+        });
+        const warnings = checkSafety([
+            {
+                type: "dropColumn",
+                ...table,
+                column: "search_title",
+                generated: true,
+                recreated: true,
+            },
+            add("search_title"),
+            add("other_title"),
+        ]);
+        expect(warnings.map((w) => w.level)).toEqual(["unsafe", "cautious"]);
+        expect(warnings[1]!.message).toContain('"other_title"');
+    });
+
     test("recreating a column is unsafe", () => {
         const warnings = checkSafety([
             {
