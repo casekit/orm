@@ -31,6 +31,17 @@ describe("isSafeCast", () => {
         expect(isSafeCast("character varying(50)", "varchar(100)")).toBe(true);
     });
 
+    test("quoted names that differ only by case are different types", () => {
+        expect(isSafeCast('app."Mood"', 'app."mood"')).toBe(false);
+        expect(isSafeCast('app."Mood"', 'APP."Mood"')).toBe(true);
+    });
+
+    test("bpchar -> char is unsafe, because it truncates", () => {
+        expect(isSafeCast("bpchar", "char")).toBe(false);
+        expect(isSafeCast("bpchar", "char(10)")).toBe(false);
+        expect(isSafeCast("char(1)", "char")).toBe(true);
+    });
+
     describe("varchar widening", () => {
         test("varchar(n) -> varchar(m) where m > n is safe", () => {
             expect(isSafeCast("varchar(50)", "varchar(100)")).toBe(true);

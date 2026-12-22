@@ -1,3 +1,5 @@
+import { canonicalType } from "../diff/canonicalType.js";
+
 /**
  * Determines whether a PostgreSQL column type change is safe,
  * meaning it will NOT cause a full table rewrite.
@@ -14,8 +16,8 @@
  * - cidr -> inet
  */
 export const isSafeCast = (from: string, to: string): boolean => {
-    const normFrom = normalise(from);
-    const normTo = normalise(to);
+    const normFrom = canonicalType(from);
+    const normTo = canonicalType(to);
 
     if (normFrom === normTo) return true;
 
@@ -76,29 +78,12 @@ export const isSafeCast = (from: string, to: string): boolean => {
     return false;
 };
 
-const normalise = (type: string): string => {
-    const t = type.toLowerCase().trim();
-    // Normalise common aliases
-    if (t === "int" || t === "int4") return "integer";
-    if (t === "int2") return "smallint";
-    if (t === "int8") return "bigint";
-    if (t === "float4") return "real";
-    if (t === "float8") return "double precision";
-    if (t === "bool") return "boolean";
-    if (t.startsWith("character varying"))
-        return t.replace("character varying", "varchar");
-    if (t === "character" || t === "bpchar") return "char";
-    // format_type spells char(n) as character(n)
-    if (t.startsWith("character(")) return t.replace("character", "char");
-    if (t === "decimal") return "numeric";
-    return t;
-};
-
 const isVarchar = (type: string): boolean =>
-    type === "varchar" || type.startsWith("varchar(");
+    type === "character varying" || type.startsWith("character varying(");
 
-const isChar = (type: string): boolean =>
-    type === "char" || type.startsWith("char(");
+// canonicalType always gives char a length. bpchar has none, and isn't a char:
+// casting it to one can truncate.
+const isChar = (type: string): boolean => type.startsWith("character(");
 
 const isNumeric = (type: string): boolean =>
     type === "numeric" || type.startsWith("numeric(");
