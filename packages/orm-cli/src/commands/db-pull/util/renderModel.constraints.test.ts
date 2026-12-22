@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, test } from "vitest";
 
 import type { Table } from "@casekit/orm-migrate";
 import { unindent } from "@casekit/unindent";
@@ -758,7 +758,7 @@ describe("renderModel - constraints", () => {
             })),
         }) satisfies Table;
 
-    it("handles check constraints", async () => {
+    test("handles check constraints", async () => {
         const result = await renderModel(
             checkTable([
                 {
@@ -786,7 +786,7 @@ describe("renderModel - constraints", () => {
         `);
     });
 
-    it("handles a table with a check but no columns", async () => {
+    test("handles a table with a check but no columns", async () => {
         const table = {
             ...checkTable([{ name: "reviews_check", expression: "true" }]),
             columns: [],
@@ -803,7 +803,7 @@ describe("renderModel - constraints", () => {
         `);
     });
 
-    it("escapes check expressions for a template literal", async () => {
+    test("escapes check expressions for a template literal", async () => {
         const expression = "(rating::text !~ '`\\d${x}')";
         const result = await renderModel(
             checkTable([{ name: "reviews_rating_check", expression }]),
@@ -815,7 +815,7 @@ describe("renderModel - constraints", () => {
         );
     });
 
-    it("escapes carriage returns in check expressions", async () => {
+    test("escapes carriage returns in check expressions", async () => {
         const result = await renderModel(
             checkTable([
                 {
