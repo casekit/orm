@@ -209,6 +209,16 @@ const addUniqueConstraintSql = (
     return statement;
 };
 
+/**
+ * An expression to put in parentheses. It may end in a `--` comment, which
+ * would swallow the closing one, so that goes on its own line if there could
+ * be one.
+ */
+const ddlExpression = (expression: string): SQLStatement =>
+    new SQLStatement(
+        expression.includes("--") ? `${expression}\n` : expression,
+    );
+
 export const createIndexSql = (
     schema: string,
     table: string,
@@ -219,7 +229,7 @@ export const createIndexSql = (
     statement.append` (`;
 
     if (index.expression !== null) {
-        statement.push(new SQLStatement(index.expression));
+        statement.push(ddlExpression(index.expression));
     } else {
         statement.push(
             sql.join(
@@ -247,7 +257,7 @@ export const createIndexSql = (
 
     if (index.where) {
         statement.append` WHERE (`;
-        statement.push(new SQLStatement(index.where));
+        statement.push(ddlExpression(index.where));
         statement.append`)`;
     }
 

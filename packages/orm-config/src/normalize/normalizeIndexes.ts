@@ -15,6 +15,17 @@ const MAX_IDENTIFIER_BYTES = 63;
 const METHOD = /^[a-z_][a-z0-9_]*$/;
 const OPCLASS = /^[A-Za-z_][A-Za-z0-9_$]*(\.[A-Za-z_][A-Za-z0-9_$]*)?$/;
 
+// Postgres ignores these names and uses the column type's default operator
+// class instead, so do the same or every generate would recreate the index.
+const OBSOLETE_OPCLASSES = new Set([
+    "network_ops",
+    "timespan_ops",
+    "datetime_ops",
+    "lztext_ops",
+    "timestamp_ops",
+    "bigbox_ops",
+]);
+
 const normalizeIndexColumn = (
     model: PopulatedModelDefinition,
     method: string,
@@ -32,7 +43,8 @@ const normalizeIndexColumn = (
     const order = definition.order ?? "asc";
     // Postgres folds unquoted identifiers to lower case, and reports them
     // that way, so do the same or every generate would see a change
-    const opclass = definition.opclass?.toLowerCase() ?? null;
+    const name = definition.opclass?.toLowerCase() ?? null;
+    const opclass = name !== null && OBSOLETE_OPCLASSES.has(name) ? null : name;
     if (opclass !== null && !OPCLASS.test(opclass)) {
         throw new Error(
             `Invalid operator class "${opclass}" for field "${definition.field}" in an index on model "${model.name}"`,
@@ -118,7 +130,8 @@ export const normalizeIndex = (
         );
     }
 
-    const where = index.where ?? null;
+    // An empty condition is the same as none
+    const where = index.where?.text.trim() ? index.where : null;
     assertNoParameters(model, name, "expression", expression);
     assertNoParameters(model, name, "where clause", where);
 

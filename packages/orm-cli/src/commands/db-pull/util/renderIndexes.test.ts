@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, test } from "vitest";
 
 import type { Index, IndexColumn, Table } from "@casekit/orm-migrate";
 
@@ -40,11 +40,11 @@ const table = (indexes: Index[]): Table => ({
 });
 
 describe("renderIndexes", () => {
-    it("renders nothing for a table without indexes", () => {
+    test("renders nothing for a table without indexes", () => {
         expect(renderIndexes(table([]))).toBe("");
     });
 
-    it("leaves out the default name and method", () => {
+    test("leaves out the default name and method", () => {
         expect(
             renderIndexes(
                 table([
@@ -65,7 +65,7 @@ describe("renderIndexes", () => {
         );
     });
 
-    it("renders a custom name, method, operator class, null ordering and predicate", () => {
+    test("renders a custom name, method, operator class, null ordering and predicate", () => {
         expect(
             renderIndexes(
                 table([
@@ -87,7 +87,7 @@ describe("renderIndexes", () => {
         );
     });
 
-    it("renders an expression index with its key list", () => {
+    test("renders an expression index with its key list", () => {
         expect(
             renderIndexes(
                 table([
@@ -105,7 +105,7 @@ describe("renderIndexes", () => {
         );
     });
 
-    it("escapes backticks and template placeholders", () => {
+    test("escapes backticks and template placeholders", () => {
         expect(
             renderIndexes(
                 table([
@@ -121,7 +121,25 @@ describe("renderIndexes", () => {
 });
 
 describe("indexKeyList", () => {
-    it("ignores parentheses inside quotes", () => {
+    test("ignores parentheses in quoted names", () => {
+        expect(
+            indexKeyList(
+                index({
+                    name: "x USING btree (",
+                    definition:
+                        'CREATE INDEX "x USING btree (" ON public.t USING btree ("odd)", lower(b))',
+                }),
+            ),
+        ).toBe('"odd)", lower(b)');
+    });
+
+    test("throws if there is no key list", () => {
+        expect(() =>
+            indexKeyList(index({ name: "x", definition: "CREATE INDEX x" })),
+        ).toThrow("Can't find the key list");
+    });
+
+    test("ignores parentheses inside quotes", () => {
         expect(
             indexKeyList(
                 index({

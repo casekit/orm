@@ -254,6 +254,15 @@ describe("generate manages indexes", () => {
             },
             // the default operator class, named explicitly, in upper case
             { fields: [{ field: "title", opclass: "TEXT_OPS" }] },
+            // an operator class name that Postgres swaps for the default
+            { fields: [{ field: "createdAt", opclass: "timestamp_ops" }] },
+            // an empty condition, and SQL ending in a comment
+            { name: "film_empty_where", fields: ["actorId"], where: sql` ` },
+            {
+                name: "film_comments",
+                expression: sql`lower(title) -- for search`,
+                where: sql`deleted_at IS NULL -- live`,
+            },
         ];
         expect(await migrate(indexes)).not.toBeNull();
         expect(await migrate(indexes)).toBeNull();

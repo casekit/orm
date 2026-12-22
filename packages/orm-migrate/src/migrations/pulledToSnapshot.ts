@@ -1,3 +1,4 @@
+import { stripOuterParens } from "#parens.js";
 import type { Table } from "#pull.js";
 import type { Extension } from "#pull/getExtensions.js";
 import type { Index } from "#pull/getIndexes.js";
@@ -19,23 +20,6 @@ import type {
 const extractWhereClause = (definition: string): string | null => {
     const match = /\bWHERE\s+\((.+)\)\s*$/i.exec(definition);
     return match?.[1]?.trim() ?? null;
-};
-
-/**
- * Remove one pair of parentheses wrapping the whole of an expression, as
- * Postgres adds around an index predicate: "(a AND b)" becomes "a AND b",
- * but "(a) AND (b)" is left alone.
- */
-const stripOuterParens = (expression: string): string => {
-    const trimmed = expression.trim();
-    if (!trimmed.startsWith("(") || !trimmed.endsWith(")")) return trimmed;
-    let depth = 0;
-    for (let i = 0; i < trimmed.length; i++) {
-        if (trimmed[i] === "(") depth++;
-        else if (trimmed[i] === ")") depth--;
-        if (depth === 0 && i < trimmed.length - 1) return trimmed;
-    }
-    return trimmed.slice(1, -1).trim();
 };
 
 const indexSnapshot = (index: Index): IndexSnapshot => {

@@ -192,6 +192,33 @@ describe("getIndexes", () => {
         ]);
     });
 
+    test("returns a key with operator class parameters like an expression", async () => {
+        await db.query(
+            sql`ALTER TABLE "migrate-get-indexes-test"."films" ADD COLUMN "search" TSVECTOR;`,
+        );
+        await db.query(
+            sql`CREATE INDEX "films_search" ON "migrate-get-indexes-test"."films" USING gist ("search" tsvector_ops (siglen = 32));`,
+        );
+        const result = await db.query(getIndexes([schema]));
+        expect(result[0]!.columns).toEqual([
+            expect.objectContaining({ column: null, definition: "search" }),
+        ]);
+        expect(result[0]!.definition).toContain("siglen='32'");
+    });
+
+    test("returns a key whose operator class needs quoting like an expression", async () => {
+        await db.query(
+            sql`CREATE OPERATOR CLASS "migrate-get-indexes-test"."MyOps" FOR TYPE integer USING btree AS OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >, FUNCTION 1 btint4cmp(integer, integer);`,
+        );
+        await db.query(
+            sql`CREATE INDEX "films_actor" ON "migrate-get-indexes-test"."films" ("actor_id" "migrate-get-indexes-test"."MyOps");`,
+        );
+        const result = await db.query(getIndexes([schema]));
+        expect(result[0]!.columns).toEqual([
+            expect.objectContaining({ column: null, opclass: "MyOps" }),
+        ]);
+    });
+
     test("only returns indexes in the given schemas", async () => {
         await db.query(
             sql`CREATE INDEX "films_actor_id_idx" ON "migrate-get-indexes-test"."films" ("actor_id");`,

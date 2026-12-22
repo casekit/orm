@@ -97,6 +97,18 @@ describe("normalizeIndexes", () => {
         ).toBe("public.gin_trgm_ops");
     });
 
+    test("ignores operator class names that Postgres swaps for the default", () => {
+        const [index] = normalize([
+            { fields: [{ field: "createdAt", opclass: "Timestamp_Ops" }] },
+        ]);
+        expect(index!.columns[0]!.opclass).toBeNull();
+    });
+
+    test("treats an empty where clause as none", () => {
+        const [index] = normalize([{ fields: ["title"], where: sql` ` }]);
+        expect(index!.where).toBeNull();
+    });
+
     test("normalizes an expression index", () => {
         const expression = sql`lower(title)`;
         expect(

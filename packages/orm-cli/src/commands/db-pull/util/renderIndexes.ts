@@ -1,59 +1,28 @@
 import { camelCase } from "es-toolkit/string";
 
-import type { Index, Table } from "@casekit/orm-migrate";
+import {
+    type Index,
+    type Table,
+    firstParenthesised,
+    stripOuterParens,
+} from "@casekit/orm-migrate";
 
 /**
- * The key list of an index definition: the text between the parentheses
- * after `USING method`, e.g. "lower(title), id DESC" from
+ * The key list of an index definition, e.g. "lower(title), id DESC" from
  * "CREATE INDEX x ON s.t USING btree (lower(title), id DESC) WHERE ...".
  */
 export const indexKeyList = (index: Index): string => {
-    const marker = ` USING ${index.method} (`;
-    const start = index.definition.indexOf(marker);
-    if (start < 0) {
+    const keyList = firstParenthesised(index.definition);
+    if (keyList === null) {
         throw new Error(
             `Can't find the key list in index definition: ${index.definition}`,
         );
     }
-    const open = start + marker.length - 1;
-    let depth = 0;
-    let quote: string | null = null;
-    for (let i = open; i < index.definition.length; i++) {
-        const char = index.definition[i];
-        if (quote) {
-            if (char === quote) quote = null;
-        } else if (char === "'" || char === '"') {
-            quote = char;
-        } else if (char === "(") {
-            depth++;
-        } else if (char === ")" && --depth === 0) {
-            return index.definition.slice(open + 1, i);
-        }
-    }
-    throw new Error(
-        `Unbalanced parentheses in index definition: ${index.definition}`,
-    );
+    return keyList;
 };
 
 const sqlTemplate = (text: string) =>
     `sql\`${text.replace(/\\/g, "\\\\").replace(/`/g, "\\`").replace(/\$\{/g, "\\${")}\``;
-
-/**
- * Postgres wraps an index predicate in parentheses; drop them if they
- * wrap the whole thing.
- */
-const unwrap = (expression: string): string => {
-    if (!expression.startsWith("(") || !expression.endsWith(")")) {
-        return expression;
-    }
-    let depth = 0;
-    for (let i = 0; i < expression.length; i++) {
-        if (expression[i] === "(") depth++;
-        else if (expression[i] === ")") depth--;
-        if (depth === 0 && i < expression.length - 1) return expression;
-    }
-    return expression.slice(1, -1);
-};
 
 const renderIndex = (table: Table, index: Index): string => {
     const parts: string[] = [];
@@ -92,7 +61,7 @@ const renderIndex = (table: Table, index: Index): string => {
     }
 
     if (index.where) {
-        parts.push(`where: ${sqlTemplate(unwrap(index.where))}`);
+        parts.push(`where: ${sqlTemplate(stripOuterParens(index.where))}`);
     }
 
     return `{ ${parts.join(", ")} }`;

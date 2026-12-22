@@ -33,3 +33,4 @@ export {
 } from "#migrations/diff/detectRenames.js";
 export type { PotentialRename } from "#migrations/diff/detectRenames.js";
 export { operationsToSql } from "#migrations/diff/operationToSql.js";
+export { firstParenthesised, stripOuterParens } from "#parens.js";

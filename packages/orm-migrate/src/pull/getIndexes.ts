@@ -4,8 +4,8 @@ import { sql } from "@casekit/orm";
 
 export const IndexColumnSchema = z.object({
     /**
-     * The column name, or null if this key is an expression or has a
-     * collation other than the column's, which a field can't express.
+     * The column name, or null if this key is an expression or has options
+     * that a field can't express (see getIndexes).
      */
     column: z.string().nullable(),
     /** The column or expression as Postgres writes it in the definition. */
@@ -47,8 +47,10 @@ export type Index = z.infer<typeof IndexSchema>;
  * between. Here pg_get_indexdef() only runs on the rows returned.
  *
  * `columns` has only the key columns, not INCLUDE columns. indoption bit 0 is
- * DESC and bit 1 is NULLS FIRST. A key with its own collation is returned
- * like an expression, so db pull renders it with its full key list.
+ * DESC and bit 1 is NULLS FIRST. A key that a field can't express, because
+ * it has its own collation, operator class parameters or an operator class
+ * that needs quoting, is returned like an expression, so db pull renders it
+ * with its full key list.
  */
 export const getIndexes = (schemas: string[]) =>
     sql(IndexSchema)`
@@ -81,6 +83,8 @@ export const getIndexes = (schemas: string[]) =>
                         json_build_object(
                             'column', CASE
                                 WHEN k.coll <> 0 AND k.coll <> a.attcollation THEN NULL
+                                WHEN key.attoptions IS NOT NULL THEN NULL
+                                WHEN quote_ident(opc.opcname) <> opc.opcname THEN NULL
                                 ELSE a.attname
                             END,
                             'definition', pg_get_indexdef(ix.indexrelid, k.n::int, true),
@@ -100,6 +104,8 @@ export const getIndexes = (schemas: string[]) =>
                     ix.indcollation::oid[]
                 ) WITH ORDINALITY AS k(attnum, opclass, option, coll, n)
                 JOIN pg_opclass opc ON opc.oid = k.opclass
+                JOIN pg_attribute key ON key.attrelid = ix.indexrelid
+                    AND key.attnum = k.n
                 LEFT JOIN pg_attribute a ON a.attrelid = ix.indrelid
                     AND a.attnum = k.attnum
                     AND k.attnum <> 0
