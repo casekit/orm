@@ -139,6 +139,7 @@ These operations may cause issues on large tables:
 - **Adding foreign keys** — Validates all existing rows while holding a lock
 - **Adding unique constraints** — Blocks writes while building the index
 - **Creating indexes** — Blocks writes while building the index. For a large table, write the migration by hand with `CREATE INDEX CONCURRENTLY` and `-- orm:no-transaction`
+- **Dropping indexes** — Blocks reads and writes until the migration commits, including while later indexes are built. For a busy table, use `DROP INDEX CONCURRENTLY` and `-- orm:no-transaction` instead (not supported for partitioned tables)
 - **Setting NOT NULL** — Scans the entire table while holding a lock
 
 When unsafe operations are detected, you'll be prompted to confirm:

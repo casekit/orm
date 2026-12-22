@@ -222,15 +222,25 @@ describe("checkSafety", () => {
         expect(warnings[0]!.message).toContain('"users_email_idx"');
     });
 
-    test("doesn't flag dropping or renaming an index", () => {
+    test("flags dropIndex as cautious", () => {
+        const warnings = checkSafety([
+            {
+                type: "dropIndex",
+                schema: "app",
+                table: "users",
+                indexName: "users_email_idx",
+            },
+        ]);
+        expect(warnings).toHaveLength(1);
+        expect(warnings[0]!.level).toBe("cautious");
+        expect(warnings[0]!.message).toContain('"users_email_idx"');
+        expect(warnings[0]!.message).toContain("block reads and writes");
+        expect(warnings[0]!.suggestion).toContain("DROP INDEX CONCURRENTLY");
+    });
+
+    test("doesn't flag renaming an index", () => {
         expect(
             checkSafety([
-                {
-                    type: "dropIndex",
-                    schema: "app",
-                    table: "users",
-                    indexName: "users_email_idx",
-                },
                 {
                     type: "renameIndex",
                     schema: "app",
