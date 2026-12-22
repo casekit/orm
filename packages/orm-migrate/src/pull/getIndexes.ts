@@ -38,6 +38,8 @@ export type Index = z.infer<typeof IndexSchema>;
 /**
  * Non-unique indexes in the given schemas, excluding those that back an
  * exclusion constraint. Unique indexes are pulled by getUniqueConstraints.
+ * Indexes attached to a partitioned table's index are left out too, as they
+ * belong to that index and can't be dropped separately.
  *
  * Built on pg_index rather than the pg_indexes view, which calls
  * pg_get_indexdef() for every index in the database before the schema
@@ -107,6 +109,7 @@ export const getIndexes = (schemas: string[]) =>
             ns.nspname IN (${schemas})
             AND tbl.relkind IN ('r', 'p', 'm')
             AND NOT ix.indisunique
+            AND NOT idx.relispartition
             AND NOT EXISTS (
                 SELECT 1
                 FROM pg_constraint c

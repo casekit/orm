@@ -172,6 +172,26 @@ describe("getIndexes", () => {
         ]);
     });
 
+    test("leaves out a partition's indexes that belong to its parent's", async () => {
+        await db.query(
+            sql`CREATE TABLE "migrate-get-indexes-test"."events" ("year" INTEGER, "name" TEXT) PARTITION BY LIST ("year");`,
+        );
+        await db.query(
+            sql`CREATE TABLE "migrate-get-indexes-test"."events_2026" PARTITION OF "migrate-get-indexes-test"."events" FOR VALUES IN (2026);`,
+        );
+        await db.query(
+            sql`CREATE INDEX "events_name_idx" ON "migrate-get-indexes-test"."events" ("name");`,
+        );
+        await db.query(
+            sql`CREATE INDEX "events_2026_year_idx" ON "migrate-get-indexes-test"."events_2026" ("year");`,
+        );
+        const result = await db.query(getIndexes([schema]));
+        expect(result.map((index) => index.name)).toEqual([
+            "events_name_idx",
+            "events_2026_year_idx",
+        ]);
+    });
+
     test("only returns indexes in the given schemas", async () => {
         await db.query(
             sql`CREATE INDEX "films_actor_id_idx" ON "migrate-get-indexes-test"."films" ("actor_id");`,
