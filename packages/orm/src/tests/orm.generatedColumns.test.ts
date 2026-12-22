@@ -241,6 +241,99 @@ describe("generated columns", () => {
         });
     });
 
+    test("upserts refuse to set a generated column with an object", async () => {
+        await withFilms(db, async (db) => {
+            await expect(
+                db.createOne("film", {
+                    values: { title: "Brief Encounter", year: 1945 },
+                    onConflict: {
+                        do: "update",
+                        target: ["title"],
+                        // @ts-expect-error generated columns can't be written
+                        set: { searchTitle: "nope" },
+                    },
+                }),
+            ).rejects.toThrow(
+                /"searchTitle" on model "film" is a generated column/,
+            );
+        });
+    });
+
+    test("upserts refuse to set a generated column with a callback", async () => {
+        await withFilms(db, async (db) => {
+            await expect(
+                db.createOne("film", {
+                    values: { title: "Brief Encounter", year: 1945 },
+                    onConflict: {
+                        do: "update",
+                        target: ["title"],
+                        // @ts-expect-error generated columns can't be written
+                        set: ({ excluded }) => ({
+                            searchTitle: excluded.title,
+                        }),
+                    },
+                }),
+            ).rejects.toThrow(
+                /"searchTitle" on model "film" is a generated column/,
+            );
+        });
+    });
+
+    test("upserts and updates refuse a generated column set by middleware", async () => {
+        await withFilms(db, async (db) => {
+            const { id } = await db.createOne("film", {
+                values: { title: "Brief Encounter", year: 1944 },
+                returning: ["id"],
+            });
+            const withMiddleware = db.middleware([
+                {
+                    set: (_config, _model, set) => ({
+                        ...set,
+                        searchTitle: "x",
+                    }),
+                },
+            ]);
+            const message =
+                /"searchTitle" on model "film" is a generated column/;
+            await expect(
+                withMiddleware.createOne("film", {
+                    values: { title: "Brief Encounter", year: 1945 },
+                    onConflict: {
+                        do: "update",
+                        target: ["title"],
+                        set: ["year"],
+                    },
+                }),
+            ).rejects.toThrow(message);
+            await expect(
+                withMiddleware.updateOne("film", {
+                    set: { year: 1945 },
+                    where: { id },
+                }),
+            ).rejects.toThrow(message);
+        });
+    });
+
+    test("createOne refuses a generated column added by middleware", async () => {
+        await withFilms(db, async (db) => {
+            const withMiddleware = db.middleware([
+                {
+                    values: (_config, _model, values) => ({
+                        ...values,
+                        searchTitle: "x",
+                    }),
+                },
+            ]);
+            await expect(
+                withMiddleware.createOne("film", {
+                    values: { title: "Brief Encounter", year: 1945 },
+                }),
+            ).rejects.toThrow(
+                /"searchTitle" on model "film" is a generated column/,
+            );
+        });
+    });
+
     test("the factory doesn't generate values for generated columns", async () => {
         const factory = makeFactory<typeof config.models>(db.config);
         const values = factory.film({ title: "Brief Encounter" });
