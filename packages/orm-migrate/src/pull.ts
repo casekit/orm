@@ -9,7 +9,7 @@ import {
 import { type Column, getColumns } from "./pull/getColumns.js";
 import { type ForeignKey, getForeignKeys } from "./pull/getForeignKeys.js";
 import { type PrimaryKey, getPrimaryKeys } from "./pull/getPrimaryKeys.js";
-import { getTables } from "./pull/getTables.js";
+import { getTablesWithoutColumns } from "./pull/getTablesWithoutColumns.js";
 import {
     type UniqueConstraint,
     getUniqueConstraints,
@@ -28,14 +28,14 @@ export type Table = {
 
 export const pull = async (db: Orm, schemas: string[]): Promise<Table[]> => {
     const [
-        tables,
+        tablesWithoutColumns,
         columns,
         foreignKeys,
         primaryKeys,
         uniqueConstraints,
         checks,
     ] = await Promise.all([
-        db.query(getTables(schemas)),
+        db.query(getTablesWithoutColumns(schemas)),
         db.query(getColumns(schemas)),
         db.query(getForeignKeys(schemas)),
         db.query(getPrimaryKeys(schemas)),
@@ -62,9 +62,6 @@ export const pull = async (db: Orm, schemas: string[]): Promise<Table[]> => {
         return table;
     };
 
-    // Not every table has a column, so list the tables themselves too.
-    for (const { schema, name } of tables) getOrAddTable(schema, name);
-
     for (const column of orderBy(columns, ["ordinalPosition"], ["asc"])) {
         // Normalize the default value using pullDefault
         const normalizedColumn = {
@@ -75,6 +72,10 @@ export const pull = async (db: Orm, schemas: string[]): Promise<Table[]> => {
         getOrAddTable(column.schema, column.table).columns.push(
             normalizedColumn,
         );
+    }
+
+    for (const { schema, name } of tablesWithoutColumns) {
+        getOrAddTable(schema, name);
     }
 
     for (const fk of foreignKeys) {
@@ -102,7 +103,7 @@ export const pull = async (db: Orm, schemas: string[]): Promise<Table[]> => {
     }
 
     for (const check of checks) {
-        getOrAddTable(check.schema, check.table).checks?.push(check);
+        tablesMap.get(`${check.schema}.${check.table}`)?.checks?.push(check);
     }
 
     return orderBy(
