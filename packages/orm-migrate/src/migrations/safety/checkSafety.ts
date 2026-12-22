@@ -47,9 +47,21 @@ const checkOperation = (op: SchemaDiffOperation): SafetyWarning[] => {
             ];
 
         case "addColumn":
-            // A virtual generated column is computed when it's read, so
-            // adding one doesn't touch the rows
-            if (!op.column.generated?.stored) return [];
+            if (!op.column.generated) return [];
+            if (!op.column.generated.stored) {
+                // A virtual generated column is computed when it's read, so
+                // adding one only looks at the rows to check for nulls
+                if (op.column.nullable) return [];
+                return [
+                    {
+                        level: "cautious",
+                        operation: op,
+                        message: `Adding NOT NULL virtual generated column "${op.column.name}" to "${op.schema}"."${op.table}" will scan the entire table while holding a lock, blocking reads and writes.`,
+                        suggestion:
+                            "For large tables, consider making the column nullable, which needs no scan.",
+                    },
+                ];
+            }
             return [
                 {
                     level: "cautious",

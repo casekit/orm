@@ -222,8 +222,11 @@ describe("checkSafety", () => {
         expect(warnings.filter((w) => w.level === "cautious")).toHaveLength(1);
     });
 
-    test("adding a stored generated column is cautious, a virtual or plain one is safe", () => {
-        const add = (generated?: { expression: string; stored: boolean }) =>
+    test("adding a generated column is cautious if it rewrites or scans the table", () => {
+        const add = (
+            generated?: { expression: string; stored: boolean },
+            nullable = true,
+        ) =>
             checkSafety([
                 {
                     type: "addColumn",
@@ -232,7 +235,7 @@ describe("checkSafety", () => {
                     column: {
                         name: "search_title",
                         type: "text",
-                        nullable: true,
+                        nullable,
                         default: null,
                         ...(generated && { generated }),
                     },
@@ -246,6 +249,11 @@ describe("checkSafety", () => {
         expect(warnings[0]!.message).toContain("rewrite the entire table");
         expect(add({ expression, stored: false })).toEqual([]);
         expect(add()).toEqual([]);
+
+        const scans = add({ expression, stored: false }, false);
+        expect(scans).toHaveLength(1);
+        expect(scans[0]!.level).toBe("cautious");
+        expect(scans[0]!.message).toContain("scan the entire table");
     });
 
     test("recreating a column gives one warning, not another for adding it back", () => {
