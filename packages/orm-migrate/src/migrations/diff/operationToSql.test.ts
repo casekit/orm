@@ -369,17 +369,20 @@ describe("operationsToSql", () => {
             );
         });
 
-        test("recreateColumn drops and re-adds the column", () => {
+        test("an expression ending in a comment doesn't hide the parenthesis", () => {
             const sql = operationToSql({
-                type: "recreateColumn",
+                type: "addColumn",
                 schema: "app",
                 table: "films",
-                column: searchTitle(true),
+                column: {
+                    ...searchTitle(true),
+                    generated: {
+                        expression: "lower(title) -- for search",
+                        stored: true,
+                    },
+                },
             }).text;
-            expect(sql).toBe(
-                'ALTER TABLE "app"."films" DROP COLUMN "search_title";\n' +
-                    'ALTER TABLE "app"."films" ADD COLUMN "search_title" text NOT NULL GENERATED ALWAYS AS (lower(title)) STORED;',
-            );
+            expect(sql).toContain("AS (lower(title) -- for search\n) STORED;");
         });
 
         test("alterColumn drops the expression before other changes", () => {

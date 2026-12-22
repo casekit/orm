@@ -146,8 +146,8 @@ const diffTable = (
         ]),
     );
 
-    // 1. Add columns. New generated columns wait until after the other
-    // columns have been added and altered (step 2b), as their expressions
+    // 1. Add plain columns. Generated columns wait until after the other
+    // columns have been added and altered (step 6), as their expressions
     // may use them.
     const addedColumns = [...desiredColMap.values()].filter(
         (col) => !currentColMap.has(col.name),
@@ -156,38 +156,13 @@ const diffTable = (
         ops.push({ type: "addColumn", schema, table, column: col });
     }
 
-    // 2. Alter columns. A change to how a column is generated usually
-    // means dropping and re-adding it, which also drops the constraints
-    // on it, so remember which columns those are.
-    const recreated = new Set<string>();
-    for (const [name, desiredCol] of desiredColMap) {
-        const currentCol = currentColMap.get(name);
-        if (currentCol && needsRecreate(currentCol, desiredCol)) {
-            recreated.add(name);
-            ops.push({
-                type: "recreateColumn",
-                schema,
-                table,
-                column: desiredCol,
-            });
-        } else if (currentCol) {
-            const changes = diffColumn(currentCol, desiredCol);
-            if (changes) {
-                ops.push({
-                    type: "alterColumn",
-                    schema,
-                    table,
-                    column: name,
-                    changes,
-                });
-            }
-        }
-    }
-
-    // 2b. Add generated columns
-    for (const col of addedColumns.filter((col) => col.generated)) {
-        ops.push({ type: "addColumn", schema, table, column: col });
-    }
+    // A change to how a column is generated usually means dropping it and
+    // adding it again.
+    const recreatedColumns = [...desiredColMap.values()].filter((col) => {
+        const currentCol = currentColMap.get(col.name);
+        return currentCol && needsRecreate(currentCol, col);
+    });
+    const recreated = new Set(recreatedColumns.map((col) => col.name));
 
     // Dropping a column drops the primary key, foreign keys and unique
     // constraints that use it. Forget them, so that they're added back
@@ -210,16 +185,8 @@ const diffTable = (
             invalidatedUcs.push(uc);
         }
     }
-    const currentPrimaryKey = touchesRecreated(current.primaryKey.columns)
-        ? { name: null, columns: [] }
-        : current.primaryKey;
 
-    // 3. Alter primary key
-    ops.push(
-        ...diffPrimaryKey(schema, table, currentPrimaryKey, desired.primaryKey),
-    );
-
-    // 4. Drop foreign keys (before dropping columns they may reference)
+    // 2. Drop foreign keys (before dropping columns they may reference)
     // Constraints are matched by content, not by name - if the content exists in both, keep it
     for (const [contentKey, currentFk] of currentFkMap) {
         if (!desiredFkMap.has(contentKey)) {
@@ -232,7 +199,7 @@ const diffTable = (
         }
     }
 
-    // 5. Drop unique constraints (before dropping columns they may reference)
+    // 3. Drop unique constraints (before dropping columns they may reference)
     // Constraints are matched by content, not by name - if the content exists in both, keep it
     for (const [contentKey, currentUc] of currentUcMap) {
         if (!desiredUcMap.has(contentKey)) {
@@ -254,22 +221,79 @@ const diffTable = (
         });
     }
 
-    // 6. Drop columns
-    for (const [name] of currentColMap) {
-        if (!desiredColMap.has(name)) {
+    // 4. Drop generated columns that are going away or being recreated.
+    // Postgres won't drop a column, or change its type, while a generated
+    // column uses it, so this comes before any other change to a column.
+    const earlyDrops = [...currentColMap.values()].filter(
+        (col) =>
+            recreated.has(col.name) ||
+            (col.generated && !desiredColMap.has(col.name)),
+    );
+    for (const col of [
+        ...earlyDrops.filter((col) => col.generated),
+        ...earlyDrops.filter((col) => !col.generated),
+    ]) {
+        ops.push({
+            type: "dropColumn",
+            schema,
+            table,
+            column: col.name,
+            ...(col.generated ? { generated: true } : {}),
+            ...(recreated.has(col.name) ? { recreated: true } : {}),
+        });
+    }
+    for (const col of recreatedColumns.filter((col) => !col.generated)) {
+        ops.push({ type: "addColumn", schema, table, column: col });
+    }
+
+    // 5. Alter columns
+    for (const [name, desiredCol] of desiredColMap) {
+        const currentCol = currentColMap.get(name);
+        if (!currentCol || recreated.has(name)) continue;
+        const changes = diffColumn(currentCol, desiredCol);
+        if (changes) {
+            ops.push({
+                type: "alterColumn",
+                schema,
+                table,
+                column: name,
+                changes,
+            });
+        }
+    }
+
+    // 6. Add generated columns, new or recreated
+    for (const col of [...addedColumns, ...recreatedColumns]) {
+        if (col.generated) {
+            ops.push({ type: "addColumn", schema, table, column: col });
+        }
+    }
+
+    // 7. Alter primary key. Step 4 has already dropped it if it used one of
+    // the columns dropped there.
+    const currentPrimaryKey = current.primaryKey.columns.some((c) =>
+        earlyDrops.some((col) => col.name === c),
+    )
+        ? { name: null, columns: [] }
+        : current.primaryKey;
+
+    ops.push(
+        ...diffPrimaryKey(schema, table, currentPrimaryKey, desired.primaryKey),
+    );
+
+    // 8. Drop plain columns
+    for (const [name, col] of currentColMap) {
+        if (!desiredColMap.has(name) && !col.generated) {
             ops.push({
                 type: "dropColumn",
                 schema,
                 table,
                 column: name,
-                ...(currentColMap.get(name)?.generated
-                    ? { generated: true }
-                    : {}),
             });
         }
     }
 
-    // 7. Add or rename foreign keys
+    // 9. Add or rename foreign keys
     for (const [contentKey, desiredFk] of desiredFkMap) {
         const currentFk = currentFkMap.get(contentKey);
         if (!currentFk) {
@@ -292,7 +316,7 @@ const diffTable = (
         }
     }
 
-    // 8. Add or rename unique constraints
+    // 10. Add or rename unique constraints
     for (const [contentKey, desiredUc] of desiredUcMap) {
         const currentUc = currentUcMap.get(contentKey);
         if (!currentUc) {

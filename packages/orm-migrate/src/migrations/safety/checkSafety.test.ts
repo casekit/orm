@@ -225,16 +225,12 @@ describe("checkSafety", () => {
     test("recreating a column is unsafe", () => {
         const warnings = checkSafety([
             {
-                type: "recreateColumn",
+                type: "dropColumn",
                 schema: "app",
                 table: "films",
-                column: {
-                    name: "search_title",
-                    type: "text",
-                    nullable: true,
-                    default: null,
-                    generated: { expression: "upper(title)", stored: true },
-                },
+                column: "search_title",
+                generated: true,
+                recreated: true,
             },
         ]);
         expect(warnings).toHaveLength(1);

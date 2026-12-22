@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { ModelDefinition, SQLStatement, orm, sql } from "@casekit/orm";
 
 import { push } from "#push.js";
+import { type PotentialRename, applyRenames } from "./diff/detectRenames.js";
+import { operationsToSql } from "./diff/operationToSql.js";
 import { generate } from "./generate.js";
 
 const schema = "migrate-generate-generated-test";
@@ -77,7 +79,8 @@ describe("generate with generated columns", () => {
         await withDb(changed, async (db) => {
             const result = await generate(db);
             expect(result?.operations.map((op) => op.type)).toEqual([
-                "recreateColumn",
+                "dropColumn",
+                "addColumn",
                 "addUniqueConstraint",
             ]);
             expect(result?.warnings.map((w) => w.level)).toContain("unsafe");
@@ -88,6 +91,101 @@ describe("generate with generated columns", () => {
                 await db.query`SELECT search_title FROM "migrate-generate-generated-test"."film"`;
             expect(row).toEqual({ search_title: "BRIEF ENCOUNTER" });
             expect(await generate(db)).toBeNull();
+        });
+    });
+
+    describe("ordering", () => {
+        const table = '"migrate-generate-generated-test"."film"';
+        const migrate = async (
+            fields: ModelDefinition["fields"],
+            renames: PotentialRename[] = [],
+        ) => {
+            const db = orm({ schema, models: { film: { fields } } });
+            await db.connect();
+            try {
+                const { operations } = (await generate(db))!;
+                const ops = applyRenames(operations, renames);
+                await db.query(
+                    new SQLStatement(operationsToSql(ops).join("\n")),
+                );
+                expect(await generate(db)).toBeNull();
+                const [row] = await db.query(
+                    new SQLStatement(`SELECT * FROM ${table}`),
+                );
+                return row;
+            } finally {
+                await db.close();
+            }
+        };
+        const { id, title, year, nextYear } = film(stored).fields;
+
+        test("drops a generated column before the column it uses", async () => {
+            expect(await migrate({ id, title })).toEqual({
+                id: 1,
+                title: "Brief Encounter",
+            });
+        });
+
+        test("recreates a generated column around a type change to the column it uses", async () => {
+            const row = await migrate({
+                id,
+                title: { type: "varchar(50)" },
+                year,
+                nextYear,
+                searchTitle: {
+                    ...stored,
+                    generated: sql`upper((title)::text)`,
+                },
+            });
+            expect(row).toMatchObject({ search_title: "BRIEF ENCOUNTER" });
+        });
+
+        test("drops a generated primary key column", async () => {
+            const withKey = {
+                id: { type: "serial" },
+                key: {
+                    type: "integer",
+                    primaryKey: true,
+                    generated: sql`id + 1`,
+                },
+            } as const;
+            await migrate(withKey);
+            expect(await migrate({ id })).toEqual({ id: 1 });
+        });
+
+        test("renames a column before adding a generated column that uses the new name", async () => {
+            const row = await migrate(
+                {
+                    id,
+                    headline: { type: "text" },
+                    year,
+                    nextYear,
+                    searchTitle: { ...stored, generated: sql`upper(headline)` },
+                },
+                [
+                    {
+                        schema,
+                        table: "film",
+                        dropColumn: "title",
+                        addColumn: "headline",
+                        type: "text",
+                        nullable: false,
+                        default: null,
+                    },
+                ],
+            );
+            expect(row).toMatchObject({
+                headline: "Brief Encounter",
+                search_title: "BRIEF ENCOUNTER",
+            });
+        });
+    });
+
+    test("push accepts an expression ending in a comment", async () => {
+        const commented = { ...stored, generated: sql`lower(title) -- search` };
+        await withDb(commented, async (db) => {
+            await db.query`DROP SCHEMA "migrate-generate-generated-test" CASCADE;`;
+            await push(db);
         });
     });
 

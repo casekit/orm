@@ -61,15 +61,21 @@ export const detectPotentialRenames = (
         const adds = addsByTable.get(tableKey);
         if (!adds) continue;
 
+        // A column that's dropped and added back is being recreated
+        const dropped = new Set(drops.map((drop) => drop.column));
+        const added = new Set(adds.map((add) => add.column.column.name));
+
         // Track which adds have been matched to avoid duplicates
         const matchedAdds = new Set<number>();
 
         for (const drop of drops) {
+            if (added.has(drop.column)) continue;
             for (let i = 0; i < adds.length; i++) {
                 if (matchedAdds.has(i)) continue;
 
                 const add = adds[i]!;
                 const addCol = add.column.column;
+                if (dropped.has(addCol.name)) continue;
 
                 // Check if columns have matching attributes
                 // (we can't know the dropped column's attributes, so we just pair them up)
@@ -119,8 +125,7 @@ const columnsCouldBeRename = (
  *
  * For each confirmed rename:
  * 1. Remove the dropColumn operation
- * 2. Remove the addColumn operation
- * 3. Add a renameColumn operation
+ * 2. Replace the addColumn operation with a renameColumn operation
  *
  * Returns the modified operations list.
  */
@@ -132,44 +137,39 @@ export const applyRenames = (
 
     // Create a set of operations to remove
     const dropsToRemove = new Set<string>();
-    const addsToRemove = new Set<string>();
 
     for (const rename of confirmedRenames) {
         dropsToRemove.add(
             `${rename.schema}.${rename.table}.${rename.dropColumn}`,
         );
-        addsToRemove.add(
-            `${rename.schema}.${rename.table}.${rename.addColumn}`,
-        );
     }
 
-    // Filter out the drops and adds, and add the renames
+    // Replace each add with its rename, and leave out the drops. The rename
+    // goes where the add was because later operations, such as adding a
+    // generated column, may use the new name.
     for (const op of ops) {
-        if (op.type === "dropColumn") {
-            const key = `${op.schema}.${op.table}.${op.column}`;
-            if (dropsToRemove.has(key)) {
-                // Find the corresponding rename and add it
-                const rename = confirmedRenames.find(
-                    (r) =>
-                        r.schema === op.schema &&
-                        r.table === op.table &&
-                        r.dropColumn === op.column,
-                );
-                if (rename) {
-                    result.push({
-                        type: "renameColumn",
-                        schema: rename.schema,
-                        table: rename.table,
-                        oldName: rename.dropColumn,
-                        newName: rename.addColumn,
-                    });
-                }
+        if (
+            op.type === "dropColumn" &&
+            dropsToRemove.has(`${op.schema}.${op.table}.${op.column}`)
+        ) {
+            continue;
+        }
+        if (op.type === "addColumn") {
+            const rename = confirmedRenames.find(
+                (r) =>
+                    r.schema === op.schema &&
+                    r.table === op.table &&
+                    r.addColumn === op.column.name,
+            );
+            if (rename) {
+                result.push({
+                    type: "renameColumn",
+                    schema: rename.schema,
+                    table: rename.table,
+                    oldName: rename.dropColumn,
+                    newName: rename.addColumn,
+                });
                 continue;
-            }
-        } else if (op.type === "addColumn") {
-            const key = `${op.schema}.${op.table}.${op.column.name}`;
-            if (addsToRemove.has(key)) {
-                continue; // Skip, already handled by renameColumn
             }
         }
         result.push(op);

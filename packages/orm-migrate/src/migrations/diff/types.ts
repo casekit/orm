@@ -13,7 +13,7 @@ export interface ColumnChanges {
     /**
      * Only ever a stored generated column becoming a plain one, which
      * Postgres can do in place (DROP EXPRESSION). Any other change to a
-     * column's generation is a recreateColumn.
+     * column's generation drops the column and adds it again.
      */
     generated?: {
         from: GeneratedColumnSnapshot | null;
@@ -41,6 +41,12 @@ export type SchemaDiffOperation =
           column: string;
           /** Set if the dropped column is generated. */
           generated?: true;
+          /**
+           * Set if a later addColumn adds the column back. Used when its
+           * generation expression changes, or it becomes generated, neither
+           * of which Postgres can do in place on every supported version.
+           */
+          recreated?: true;
       }
     | {
           type: "renameColumn";
@@ -48,18 +54,6 @@ export type SchemaDiffOperation =
           table: string;
           oldName: string;
           newName: string;
-      }
-    | {
-          /**
-           * Drop the column and add it again as `column`. Used when a
-           * column's generation expression changes, or it becomes
-           * generated, neither of which Postgres can do in place on every
-           * supported version.
-           */
-          type: "recreateColumn";
-          schema: string;
-          table: string;
-          column: ColumnSnapshot;
       }
     | {
           type: "alterColumn";

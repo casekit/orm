@@ -1027,7 +1027,15 @@ describe("diffSnapshots", () => {
                 );
                 expect(ops).toEqual([
                     {
-                        type: "recreateColumn",
+                        type: "dropColumn",
+                        schema: "app",
+                        table: "films",
+                        column: "search_title",
+                        ...(fromExpr === null ? {} : { generated: true }),
+                        recreated: true,
+                    },
+                    {
+                        type: "addColumn",
                         schema: "app",
                         table: "films",
                         column: searchTitle(toExpr, toStored),
@@ -1084,17 +1092,18 @@ describe("diffSnapshots", () => {
                 snapshotWith([id, title, searchTitle("upper(title)")], extra),
             );
             expect(ops.map((op) => op.type)).toEqual([
-                "recreateColumn",
+                "dropColumn",
+                "addColumn",
                 "alterPrimaryKey",
                 "addForeignKey",
                 "addUniqueConstraint",
             ]);
-            expect(ops[1]).toMatchObject({
+            expect(ops[2]).toMatchObject({
                 oldConstraintName: null,
                 oldColumns: [],
                 newColumns: ["search_title"],
             });
-            expect(ops[3]).toMatchObject({
+            expect(ops[4]).toMatchObject({
                 constraint: { name: "films_search_title_ukey" },
             });
         });
@@ -1154,8 +1163,9 @@ describe("diffSnapshots", () => {
                 snapshotWith([title, searchTitle("upper(title)")], extra),
             );
             expect(ops.map((op) => op.type)).toEqual([
-                "recreateColumn",
                 "dropUniqueConstraint",
+                "dropColumn",
+                "addColumn",
                 "addUniqueConstraint",
             ]);
         });

@@ -1,5 +1,6 @@
 import { SQLStatement, sql } from "@casekit/sql";
 
+import { generatedColumnSql } from "#generatedColumnSql.js";
 import type { ColumnSnapshot, TableSnapshot } from "../types.js";
 import type { ColumnChanges, SchemaDiffOperation } from "./types.js";
 
@@ -42,15 +43,6 @@ export const operationToSql = (op: SchemaDiffOperation): SQLStatement => {
 
         case "renameColumn":
             return sql`ALTER TABLE ${sql.ident(op.schema)}.${sql.ident(op.table)} RENAME COLUMN ${sql.ident(op.oldName)} TO ${sql.ident(op.newName)};`;
-
-        case "recreateColumn":
-            return sql.join(
-                [
-                    sql`ALTER TABLE ${sql.ident(op.schema)}.${sql.ident(op.table)} DROP COLUMN ${sql.ident(op.column.name)};`,
-                    addColumnSql(op.schema, op.table, op.column),
-                ],
-                "\n",
-            );
 
         case "alterColumn":
             return alterColumnSql(op.schema, op.table, op.column, op.changes);
@@ -125,11 +117,11 @@ const columnDefinitionSql = (column: ColumnSnapshot): SQLStatement => {
     }
 
     if (column.generated) {
-        statement.append` GENERATED ALWAYS AS (`;
-        statement.push(new SQLStatement(column.generated.expression));
-        statement.append`)`;
         statement.push(
-            new SQLStatement(column.generated.stored ? " STORED" : " VIRTUAL"),
+            generatedColumnSql(
+                new SQLStatement(column.generated.expression),
+                column.generated.stored,
+            ),
         );
     }
 

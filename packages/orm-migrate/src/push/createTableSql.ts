@@ -1,6 +1,7 @@
 import { SQLStatement, sql } from "@casekit/orm";
 import { NormalizedModelDefinition } from "@casekit/orm-config";
 
+import { generatedColumnSql } from "#generatedColumnSql.js";
 import { arrayToSqlArray } from "#push/arrayToSqlArray.js";
 
 export const createTableSql = (
@@ -36,12 +37,10 @@ export const createTableSql = (
         }
 
         if (field.generated) {
-            statement.append` GENERATED ALWAYS AS (`;
-            statement.push(field.generated.expression);
-            statement.append`)`;
             statement.push(
-                new SQLStatement(
-                    field.generated.stored ? " STORED" : " VIRTUAL",
+                generatedColumnSql(
+                    field.generated.expression,
+                    field.generated.stored,
                 ),
             );
         }

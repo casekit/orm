@@ -134,6 +134,26 @@ describe("detectPotentialRenames", () => {
         ).toHaveLength(1);
     });
 
+    test("does not pair a recreated column with another column", () => {
+        const add = (name: string): SchemaDiffOperation => ({
+            type: "addColumn",
+            schema: "app",
+            table: "films",
+            column: { name, type: "text", nullable: true, default: null },
+        });
+        const drop = (column: string): SchemaDiffOperation => ({
+            type: "dropColumn",
+            schema: "app",
+            table: "films",
+            column,
+        });
+        const ops = [add("new"), drop("both"), add("both")];
+        expect(detectPotentialRenames(ops)).toEqual([]);
+        expect(
+            detectPotentialRenames([drop("both"), add("both"), drop("old")]),
+        ).toEqual([]);
+    });
+
     test("does not pair drop and add from different tables", () => {
         const ops: SchemaDiffOperation[] = [
             {
