@@ -11,7 +11,7 @@ export interface NormalizedConfig {
     readonly operators: OperatorDefinitions;
     readonly extensions: readonly NormalizedExtensionDefinition[];
     readonly connection:
-        pg.ConnectionConfig | pg.PoolConfig | pg.PoolOptions | null;
+        pg.ConnectionConfig | pg.PoolConfig | pg.PoolOptions | pg.Pool | null;
     readonly pool: boolean;
     readonly logger: Logger;
     readonly naming: {

@@ -9,15 +9,15 @@
         "@casekit/sql": "workspace:*",
         "@casekit/toolbox": "workspace:*",
         "@faker-js/faker": "^10.6.0",
-        "es-toolkit": "^1.53.2"
+        "es-toolkit": "^1.54.0"
     },
     "devDependencies": {
         "@casekit/prettier-config": "workspace:*",
         "@casekit/tsconfig": "workspace:*",
-        "@trivago/prettier-plugin-sort-imports": "^6.0.3",
-        "@types/node": "^26.6.11",
+        "@trivago/prettier-plugin-sort-imports": "^7.0.0",
+        "@types/node": "^26.6.12",
         "@vitest/coverage-v8": "^5.1.2",
-        "prettier": "^3.10.1",
+        "prettier": "^3.10.3",
         "prettier-plugin-svelte": "^4.2.0",
         "vite-tsconfig-paths": "^6.1.1",
         "vitest": "^5.1.2"

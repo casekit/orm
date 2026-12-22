@@ -1,4 +1,5 @@
 import { snakeCase } from "es-toolkit";
+import pg from "pg";
 import { describe, expect, test } from "vitest";
 import { z } from "zod";
 
@@ -110,6 +111,31 @@ describe("normalizeConfig", () => {
             { name: "pg_trgm", schema: null },
             { name: "citext", schema: "extensions" },
         ]);
+    });
+
+    test("accepts an existing pg.Pool as the connection", async () => {
+        const pool = new pg.Pool();
+        try {
+            const result = normalizeConfig({
+                models: {},
+                connection: pool,
+            });
+            expect(result.connection).toBe(pool);
+            expect(result.pool).toBe(true);
+        } finally {
+            await pool.end();
+        }
+    });
+
+    test("rejects an existing pg.Pool with pool: false", async () => {
+        const pool = new pg.Pool();
+        try {
+            expect(() =>
+                normalizeConfig({ models: {}, connection: pool, pool: false }),
+            ).toThrow(/pool: false/);
+        } finally {
+            await pool.end();
+        }
     });
 
     test("normalizes models with relationships", () => {
