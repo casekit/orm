@@ -19,7 +19,7 @@
         "dotenv": "^18.0.10",
         "prettier": "^3.10.3",
         "ts-essentials": "^10.2.1",
-        "typescript": "^7.0.2",
+        "typescript": "^7.1.2",
         "typescript-eslint": "^8.76.0",
         "vite-tsconfig-paths": "^6.1.1",
         "vitest": "^5.1.2"
