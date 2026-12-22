@@ -215,8 +215,37 @@ describe("getIndexes", () => {
         );
         const result = await db.query(getIndexes([schema]));
         expect(result[0]!.columns).toEqual([
-            expect.objectContaining({ column: null, opclass: "MyOps" }),
+            expect.objectContaining({ column: null, definition: "actor_id" }),
         ]);
+        expect(result[0]!.definition).toContain(
+            '"migrate-get-indexes-test"."MyOps"',
+        );
+    });
+
+    test("includes an operator class's schema if it isn't on the search path", async () => {
+        await db.query`DROP SCHEMA IF EXISTS migrate_get_indexes_ops CASCADE;`;
+        await db.query`CREATE SCHEMA migrate_get_indexes_ops;`;
+        try {
+            await db.query(
+                sql`CREATE OPERATOR CLASS migrate_get_indexes_ops.my_ops FOR TYPE integer USING btree AS OPERATOR 1 <, OPERATOR 2 <=, OPERATOR 3 =, OPERATOR 4 >=, OPERATOR 5 >, FUNCTION 1 btint4cmp(integer, integer);`,
+            );
+            await db.query(
+                sql`CREATE INDEX "films_actor" ON "migrate-get-indexes-test"."films" ("actor_id" migrate_get_indexes_ops.my_ops, "title" text_pattern_ops);`,
+            );
+            const result = await db.query(getIndexes([schema]));
+            expect(result[0]!.columns).toEqual([
+                expect.objectContaining({
+                    column: "actor_id",
+                    opclass: "migrate_get_indexes_ops.my_ops",
+                }),
+                expect.objectContaining({
+                    column: "title",
+                    opclass: "text_pattern_ops",
+                }),
+            ]);
+        } finally {
+            await db.query`DROP SCHEMA migrate_get_indexes_ops CASCADE;`;
+        }
     });
 
     test("only returns indexes in the given schemas", async () => {

@@ -1340,6 +1340,27 @@ describe("diffSnapshots", () => {
             ).toEqual(["dropIndex", "dropExtension"]);
         });
 
+        test("compares operator class schemas if both have one", () => {
+            const diff = (from: string, to: string) => {
+                const [current, desired] = [from, to].map((opclass) =>
+                    withIndexes([
+                        makeIndex({
+                            name: "posts_title_idx",
+                            columns: [indexColumn("title", { opclass })],
+                        }),
+                    ]),
+                );
+                return diffSnapshots(current!, desired!).map((o) => o.type);
+            };
+            expect(diff("a.my_ops", "a.my_ops")).toEqual([]);
+            expect(diff("a.my_ops", "my_ops")).toEqual([]);
+            expect(diff("my_ops", "a.my_ops")).toEqual([]);
+            expect(diff("a.my_ops", "b.my_ops")).toEqual([
+                "dropIndex",
+                "createIndex",
+            ]);
+        });
+
         test("rebuilds an invalid index", () => {
             const index = makeIndex({ name: "posts_title_idx" });
             expect(

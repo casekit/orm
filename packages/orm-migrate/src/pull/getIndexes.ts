@@ -12,7 +12,10 @@ export const IndexColumnSchema = z.object({
     definition: z.string(),
     order: z.enum(["asc", "desc"]),
     nulls: z.enum(["first", "last"]),
-    /** The operator class, or null if it's the default for the column type. */
+    /**
+     * The operator class, or null if it's the default for the column type.
+     * It includes the schema only if that isn't on the search path.
+     */
     opclass: z.string().nullable(),
     /** The operator class if it's the default for the column type, or null. */
     defaultOpclass: z.string().nullable(),
@@ -85,12 +88,19 @@ export const getIndexes = (schemas: string[]) =>
                                 WHEN k.coll <> 0 AND k.coll <> a.attcollation THEN NULL
                                 WHEN key.attoptions IS NOT NULL THEN NULL
                                 WHEN quote_ident(opc.opcname) <> opc.opcname THEN NULL
+                                WHEN NOT opc.opcdefault
+                                    AND NOT pg_opclass_is_visible(opc.oid)
+                                    AND quote_ident(opcns.nspname) <> opcns.nspname THEN NULL
                                 ELSE a.attname
                             END,
                             'definition', pg_get_indexdef(ix.indexrelid, k.n::int, true),
                             'order', CASE WHEN k.option & 1 = 1 THEN 'desc' ELSE 'asc' END,
                             'nulls', CASE WHEN k.option & 2 = 2 THEN 'first' ELSE 'last' END,
-                            'opclass', CASE WHEN opc.opcdefault THEN NULL ELSE opc.opcname END,
+                            'opclass', CASE
+                                WHEN opc.opcdefault THEN NULL
+                                WHEN pg_opclass_is_visible(opc.oid) THEN opc.opcname
+                                ELSE opcns.nspname || '.' || opc.opcname
+                            END,
                             'defaultOpclass', CASE WHEN opc.opcdefault THEN opc.opcname ELSE NULL END
                         )
                         ORDER BY k.n
@@ -104,6 +114,7 @@ export const getIndexes = (schemas: string[]) =>
                     ix.indcollation::oid[]
                 ) WITH ORDINALITY AS k(attnum, opclass, option, coll, n)
                 JOIN pg_opclass opc ON opc.oid = k.opclass
+                JOIN pg_namespace opcns ON opcns.oid = opc.opcnamespace
                 JOIN pg_attribute key ON key.attrelid = ix.indexrelid
                     AND key.attnum = k.n
                 LEFT JOIN pg_attribute a ON a.attrelid = ix.indrelid

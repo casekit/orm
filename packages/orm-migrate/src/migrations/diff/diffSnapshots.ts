@@ -401,18 +401,23 @@ const sameIndex = (current: IndexSnapshot, desired: IndexSnapshot): boolean => {
 };
 
 /**
- * Operator classes match if they have the same name, ignoring schema (which
- * Postgres doesn't report), or if one is left to the default and the other
- * names the default explicitly.
+ * Operator classes match if they have the same name, or if one is left to
+ * the default and the other names the default explicitly. Schemas are only
+ * compared if both names have one, as pull leaves out those on the search
+ * path.
  */
 const sameOpclass = (a: IndexColumnSnapshot, b: IndexColumnSnapshot): boolean =>
-    unqualified(a.opclass) === unqualified(b.opclass) ||
-    unqualified(a.opclass ?? a.defaultOpclass ?? null) ===
-        unqualified(b.opclass ?? b.defaultOpclass ?? null);
+    sameName(a.opclass, b.opclass) ||
+    sameName(
+        a.opclass ?? a.defaultOpclass ?? null,
+        b.opclass ?? b.defaultOpclass ?? null,
+    );
 
-// Postgres reports operator classes without their schema
-const unqualified = (name: string | null): string | null =>
-    name === null ? null : name.slice(name.lastIndexOf(".") + 1);
+const sameName = (a: string | null, b: string | null): boolean => {
+    if (a === null || b === null) return a === b;
+    if (a.includes(".") && b.includes(".")) return a === b;
+    return a.split(".").at(-1) === b.split(".").at(-1);
+};
 
 const diffColumn = (
     current: ColumnSnapshot,

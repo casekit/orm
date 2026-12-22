@@ -120,6 +120,11 @@ export const normalizeIndex = (
                 `An expression index on model "${model.name}" has no name. Expression indexes must be named, because migrations identify them by name.`,
             );
         }
+        if (!definition.expression.text.trim()) {
+            throw new Error(
+                `The expression of index "${definition.name}" on model "${model.name}" is empty`,
+            );
+        }
         name = definition.name;
         columns = [];
         expression = definition.expression;
@@ -136,6 +141,10 @@ export const normalizeIndex = (
             definition.name ??
             [model.table, ...columns.map((c) => c.column), "idx"].join("_");
         expression = null;
+    }
+
+    if (!name) {
+        throw new Error(`An index on model "${model.name}" has an empty name`);
     }
 
     if (isTooLong(name)) {

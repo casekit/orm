@@ -203,6 +203,15 @@ describe("normalizeIndexes", () => {
         ).toThrow(/longer than 63 bytes/);
     });
 
+    test("rejects an empty name or expression", () => {
+        expect(() => normalize([{ name: "", fields: ["title"] }])).toThrow(
+            /empty name/,
+        );
+        expect(() =>
+            normalize([{ name: "activities_empty", expression: sql` ` }]),
+        ).toThrow('The expression of index "activities_empty"');
+    });
+
     test("rejects duplicate names", () => {
         expect(() =>
             normalize([{ fields: ["title"] }, { fields: ["title"] }]),
