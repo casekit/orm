@@ -113,7 +113,11 @@ const columnType = (col: {
 }): string => {
     // Array types
     if (col.type === "ARRAY" && col.elementType) {
-        const base = col.elementType.toLowerCase();
+        const element = col.elementType.toLowerCase();
+        // The element's length isn't pulled, so a char(5)[] column arrives
+        // as "character". Don't let that read as char(1): it would hide a
+        // change from char(5)[] to char[].
+        const base = element === "character" ? "bpchar" : element;
         return base + "[]".repeat(Math.max(col.cardinality, 1));
     }
 
