@@ -164,7 +164,14 @@ const diffTable = (
     // altering columns, since a type change rebuilds the table's indexes
     // and fails if an index's operator class doesn't suit the new type,
     // and before dropping columns, which would drop the index with them.
-    const indexOps = diffIndexes(current.indexes, desired.indexes);
+    const droppedColumns = new Set(
+        [...currentColMap.keys()].filter((name) => !desiredColMap.has(name)),
+    );
+    const indexOps = diffIndexes(
+        current.indexes,
+        desired.indexes,
+        droppedColumns,
+    );
     for (const indexName of indexOps.drop) {
         ops.push({ type: "dropIndex", schema, table, indexName });
     }
@@ -305,11 +312,13 @@ const diffTable = (
  *
  * An index whose name has gone, and a new one with the same plain-column
  * definition, is a rename. An invalid index (left by a failed CREATE INDEX
- * CONCURRENTLY) is never a match, so it's dropped and rebuilt.
+ * CONCURRENTLY) is never a match, so it's dropped and rebuilt. Nor is one
+ * that INCLUDEs a column being dropped, as Postgres would drop it as well.
  */
 const diffIndexes = (
     current: IndexSnapshot[],
     desired: IndexSnapshot[],
+    droppedColumns: Set<string>,
 ): {
     drop: string[];
     rename: { oldName: string; newName: string }[];
@@ -317,6 +326,10 @@ const diffIndexes = (
 } => {
     const currentByName = new Map(current.map((i) => [i.name, i]));
     const desiredByName = new Map(desired.map((i) => [i.name, i]));
+
+    const canKeep = (existing: IndexSnapshot, index: IndexSnapshot) =>
+        sameIndex(existing, index) &&
+        !existing.include?.some((column) => droppedColumns.has(column));
 
     const drop: string[] = [];
     const rename: { oldName: string; newName: string }[] = [];
@@ -329,7 +342,7 @@ const diffIndexes = (
     for (const index of desired) {
         const existing = currentByName.get(index.name);
         if (existing) {
-            if (!sameIndex(existing, index)) {
+            if (!canKeep(existing, index)) {
                 drop.push(existing.name);
                 create.push(index);
             }
@@ -341,7 +354,7 @@ const diffIndexes = (
                 candidate.expression === null &&
                 index.expression === null &&
                 (candidate.where ?? "") === (index.where ?? "") &&
-                sameIndex(candidate, index),
+                canKeep(candidate, index),
         );
         if (renamed >= 0) {
             const [candidate] = unmatched.splice(renamed, 1);

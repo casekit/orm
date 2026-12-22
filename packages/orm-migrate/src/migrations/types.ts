@@ -83,6 +83,11 @@ export interface IndexSnapshot {
      */
     where: string | null;
     /**
+     * The INCLUDE columns of a pulled index. Models can't declare these, so
+     * they aren't compared, but dropping one drops the whole index.
+     */
+    include?: string[];
+    /**
      * Set on a pulled index that a failed CREATE INDEX CONCURRENTLY left
      * unusable, so generate rebuilds it.
      */

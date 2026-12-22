@@ -1311,6 +1311,19 @@ describe("diffSnapshots", () => {
             ).toHaveLength(2);
         });
 
+        test("rebuilds an index when a column it includes is dropped", () => {
+            const index = makeIndex({ name: "posts_title_idx" });
+            const current = withIndexes([{ ...index, include: ["author_id"] }]);
+
+            expect(diffSnapshots(current, withIndexes([index]))).toEqual([]);
+            expect(
+                diffSnapshots(
+                    current,
+                    withIndexes([index], ["id", "title"]),
+                ).map((o) => o.type),
+            ).toEqual(["dropIndex", "dropColumn", "createIndex"]);
+        });
+
         test("rebuilds an invalid index", () => {
             const index = makeIndex({ name: "posts_title_idx" });
             expect(

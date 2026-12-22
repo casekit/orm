@@ -303,6 +303,7 @@ describe("pulledToSnapshot", () => {
             table: "users",
             method: "btree",
             definition: "CREATE INDEX ...",
+            include: [],
             valid: true,
         };
         const tables: Table[] = [

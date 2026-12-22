@@ -60,6 +60,7 @@ const indexSnapshot = (index: Index): IndexSnapshot => {
                   .join(", ")
             : null,
         where: index.where === null ? null : stripOuterParens(index.where),
+        ...(index.include.length > 0 ? { include: index.include } : {}),
         ...(index.valid ? {} : { invalid: true }),
     };
 };

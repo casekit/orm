@@ -92,6 +92,7 @@ describe("getIndexes", () => {
                         defaultOpclass: expect.any(String),
                     },
                 ],
+                include: [],
                 where: null,
                 definition: expect.stringContaining(
                     "CREATE INDEX films_feed ON",
@@ -133,7 +134,7 @@ describe("getIndexes", () => {
         ]);
     });
 
-    test("returns expressions, predicates, and key columns only", async () => {
+    test("returns expressions, predicates, and included columns apart from the key", async () => {
         await db.query(
             sql`CREATE INDEX "films_lower_title" ON "migrate-get-indexes-test"."films" ("actor_id", lower(title)) INCLUDE ("created_at") WHERE deleted_at IS NULL;`,
         );
@@ -151,6 +152,7 @@ describe("getIndexes", () => {
                         definition: "lower(title)",
                     }),
                 ],
+                include: ["created_at"],
                 where: "(deleted_at IS NULL)",
             }),
         ]);

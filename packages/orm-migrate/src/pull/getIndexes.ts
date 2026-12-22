@@ -24,6 +24,8 @@ export const IndexSchema = z.object({
     name: z.string(),
     method: z.string(),
     columns: z.array(IndexColumnSchema),
+    /** The names of any INCLUDE columns. */
+    include: z.array(z.string()),
     where: z.string().nullable(),
     definition: z.string(),
     /** False if a CREATE INDEX CONCURRENTLY failed and left the index unusable. */
@@ -42,7 +44,7 @@ export type Index = z.infer<typeof IndexSchema>;
  * filter applies, and so fails if another session drops an index in
  * between. Here pg_get_indexdef() only runs on the rows returned.
  *
- * Only key columns are returned, not INCLUDE columns. indoption bit 0 is
+ * `columns` has only the key columns, not INCLUDE columns. indoption bit 0 is
  * DESC and bit 1 is NULLS FIRST. A key with its own collation is returned
  * like an expression, so db pull renders it with its full key list.
  */
@@ -54,6 +56,14 @@ export const getIndexes = (schemas: string[]) =>
             idx.relname AS "name",
             am.amname AS "method",
             cols.columns AS "columns",
+            ARRAY(
+                SELECT a.attname::text
+                FROM unnest(ix.indkey::int2[]) WITH ORDINALITY AS k(attnum, n)
+                JOIN pg_attribute a ON a.attrelid = ix.indrelid
+                    AND a.attnum = k.attnum
+                WHERE k.n > ix.indnkeyatts
+                ORDER BY k.n
+            ) AS "include",
             pg_get_expr(ix.indpred, ix.indrelid) AS "where",
             pg_get_indexdef(ix.indexrelid) AS "definition",
             ix.indisvalid AS "valid"
