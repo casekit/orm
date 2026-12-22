@@ -5,6 +5,7 @@
     "compilerOptions": {
         "rootDir": "./src",
         "outDir": "./build",
+        "types": ["pg"],
         "paths": {
             "#*": ["./src/*"]
         }
