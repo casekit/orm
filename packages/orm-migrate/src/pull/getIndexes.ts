@@ -54,6 +54,12 @@ export type Index = z.infer<typeof IndexSchema>;
  * it has its own collation, operator class parameters or an operator class
  * that needs quoting, is returned like an expression, so db pull renders it
  * with its full key list.
+ *
+ * opcdefault only says that an operator class is the default for its own
+ * input type. A column of another type that it accepts can have a different
+ * default (text_ops on a citext column, say), so is_default looks for one
+ * that Postgres would choose first: the class for the column's exact type,
+ * ignoring domains, or else for the preferred type in its category.
  */
 export const getIndexes = (schemas: string[]) =>
     sql(IndexSchema)`
@@ -88,7 +94,7 @@ export const getIndexes = (schemas: string[]) =>
                                 WHEN k.coll <> 0 AND k.coll <> a.attcollation THEN NULL
                                 WHEN key.attoptions IS NOT NULL THEN NULL
                                 WHEN quote_ident(opc.opcname) <> opc.opcname THEN NULL
-                                WHEN NOT opc.opcdefault
+                                WHEN NOT dflt.is_default
                                     AND NOT pg_opclass_is_visible(opc.oid)
                                     AND quote_ident(opcns.nspname) <> opcns.nspname THEN NULL
                                 ELSE a.attname
@@ -97,11 +103,11 @@ export const getIndexes = (schemas: string[]) =>
                             'order', CASE WHEN k.option & 1 = 1 THEN 'desc' ELSE 'asc' END,
                             'nulls', CASE WHEN k.option & 2 = 2 THEN 'first' ELSE 'last' END,
                             'opclass', CASE
-                                WHEN opc.opcdefault THEN NULL
+                                WHEN dflt.is_default THEN NULL
                                 WHEN pg_opclass_is_visible(opc.oid) THEN opc.opcname
                                 ELSE opcns.nspname || '.' || opc.opcname
                             END,
-                            'defaultOpclass', CASE WHEN opc.opcdefault THEN opc.opcname ELSE NULL END
+                            'defaultOpclass', CASE WHEN dflt.is_default THEN opc.opcname ELSE NULL END
                         )
                         ORDER BY k.n
                     ),
@@ -120,6 +126,45 @@ export const getIndexes = (schemas: string[]) =>
                 LEFT JOIN pg_attribute a ON a.attrelid = ix.indrelid
                     AND a.attnum = k.attnum
                     AND k.attnum <> 0
+                CROSS JOIN LATERAL (
+                    SELECT opc.opcdefault AND NOT EXISTS (
+                        WITH RECURSIVE base AS (
+                            SELECT t.oid, t.typtype, t.typbasetype, t.typcategory
+                            FROM pg_type t
+                            WHERE t.oid = a.atttypid
+                            UNION ALL
+                            SELECT t.oid, t.typtype, t.typbasetype, t.typcategory
+                            FROM pg_type t
+                            JOIN base ON base.typtype = 'd'
+                                AND t.oid = base.typbasetype
+                        )
+                        SELECT 1
+                        FROM base
+                        JOIN pg_opclass better ON better.opcmethod = opc.opcmethod
+                            AND better.opcdefault
+                            AND better.oid <> opc.oid
+                        JOIN pg_type bettertype ON bettertype.oid = better.opcintype
+                        JOIN pg_type opctype ON opctype.oid = opc.opcintype
+                        WHERE base.typtype <> 'd'
+                            AND opc.opcintype <> base.oid
+                            AND (
+                                better.opcintype = base.oid
+                                OR (
+                                    bettertype.typispreferred
+                                    AND bettertype.typcategory = base.typcategory
+                                    AND NOT opctype.typispreferred
+                                    AND EXISTS (
+                                        SELECT 1
+                                        FROM pg_cast
+                                        WHERE castsource = base.oid
+                                            AND casttarget = better.opcintype
+                                            AND castmethod = 'b'
+                                            AND castcontext = 'i'
+                                    )
+                                )
+                            )
+                    ) AS is_default
+                ) dflt
                 WHERE k.n <= ix.indnkeyatts
             ) cols
         WHERE

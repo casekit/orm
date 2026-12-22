@@ -1311,6 +1311,21 @@ describe("diffSnapshots", () => {
             ).toHaveLength(2);
         });
 
+        test("rebuilds an index to go back to the default operator class", () => {
+            const withOpclass = (opclass: string | null) =>
+                withIndexes([
+                    makeIndex({
+                        name: "posts_title_idx",
+                        columns: [indexColumn("title", { opclass })],
+                    }),
+                ]);
+            expect(
+                diffSnapshots(withOpclass("text_ops"), withOpclass(null)).map(
+                    (o) => o.type,
+                ),
+            ).toEqual(["dropIndex", "createIndex"]);
+        });
+
         test("rebuilds an index when a column it includes is dropped", () => {
             const index = makeIndex({ name: "posts_title_idx" });
             const current = withIndexes([{ ...index, include: ["author_id"] }]);

@@ -248,6 +248,39 @@ describe("getIndexes", () => {
         }
     });
 
+    test("keeps an operator class that's the default for another type", async () => {
+        await db.query(
+            sql`CREATE DOMAIN "migrate-get-indexes-test"."flags" AS bit(3);`,
+        );
+        await db.query(
+            sql`CREATE TABLE "migrate-get-indexes-test"."codes" (a bit(3), b "migrate-get-indexes-test"."flags", c varchar, d cidr, e int[]);`,
+        );
+        await db.query(
+            sql`CREATE INDEX "codes_default" ON "migrate-get-indexes-test"."codes" (a, b, c, d, e);`,
+        );
+        await db.query(
+            sql`CREATE INDEX "codes_explicit" ON "migrate-get-indexes-test"."codes" (a varbit_ops, b varbit_ops, c bpchar_ops);`,
+        );
+        const result = await db.query(getIndexes([schema]));
+        const opclasses = (name: string) =>
+            result
+                .find((index) => index.name === name)!
+                .columns.map((c) => [c.opclass, c.defaultOpclass]);
+
+        expect(opclasses("codes_default")).toEqual([
+            [null, "bit_ops"],
+            [null, "bit_ops"],
+            [null, "text_ops"],
+            [null, "inet_ops"],
+            [null, "array_ops"],
+        ]);
+        expect(opclasses("codes_explicit")).toEqual([
+            ["varbit_ops", null],
+            ["varbit_ops", null],
+            ["bpchar_ops", null],
+        ]);
+    });
+
     test("only returns indexes in the given schemas", async () => {
         await db.query(
             sql`CREATE INDEX "films_actor_id_idx" ON "migrate-get-indexes-test"."films" ("actor_id");`,
