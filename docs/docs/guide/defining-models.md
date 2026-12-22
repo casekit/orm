@@ -202,31 +202,32 @@ import { type ModelDefinition, sql } from "@casekit/orm";
 const activity = {
     fields: {
         id: { type: "uuid", primaryKey: true },
-        actorId: { type: "uuid" },
-        createdAt: { type: "timestamptz" },
+        actorId: { type: "uuid", column: "actor_id" },
+        createdAt: { type: "timestamptz", column: "created_at" },
         title: { type: "text" },
-        embedding: { type: "vector(384)" },
-        deletedAt: { type: "timestamptz", nullable: true },
+        deletedAt: {
+            type: "timestamptz",
+            column: "deleted_at",
+            nullable: true,
+        },
     },
     indexes: [
         // CREATE INDEX activity_actor_id_created_at_idx
         //     ON activity (actor_id, created_at DESC)
         { fields: ["actorId", { field: "createdAt", order: "desc" }] },
 
-        // Index methods other than btree, with an operator class
+        // An index method other than btree, with an operator class. This one
+        // needs the pg_trgm extension.
         {
             using: "gin",
             fields: [{ field: "title", opclass: "gin_trgm_ops" }],
-        },
-        {
-            using: "hnsw",
-            fields: [{ field: "embedding", opclass: "vector_cosine_ops" }],
         },
 
         // A partial index
         { fields: ["actorId"], where: sql`deleted_at IS NULL` },
 
-        // An expression index: the key list as SQL, using column names.
+        // An expression index: the key list as SQL, using column names
+        // rather than field names.
         // Expression indexes need a name.
         { name: "activity_lower_title", expression: sql`lower(title)` },
     ],
