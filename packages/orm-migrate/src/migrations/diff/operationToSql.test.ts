@@ -110,6 +110,42 @@ describe("operationToSql", () => {
         );
     });
 
+    test("createTable with checks but no columns", () => {
+        const sql = operationToSql({
+            type: "createTable",
+            table: {
+                schema: "app",
+                name: "empty",
+                columns: [],
+                primaryKey: { name: null, columns: [] },
+                foreignKeys: [],
+                uniqueConstraints: [],
+                checks: [
+                    { name: "a", expression: "TRUE" },
+                    { name: "b", expression: "TRUE" },
+                ],
+            },
+        }).text;
+        expect(sql).toBe(
+            'CREATE TABLE "app"."empty" (\n' +
+                '  CONSTRAINT "a" CHECK (TRUE),\n' +
+                '  CONSTRAINT "b" CHECK (TRUE)\n' +
+                ");",
+        );
+    });
+
+    test("addCheckConstraint whose expression ends in a line comment", () => {
+        const sql = operationToSql({
+            type: "addCheckConstraint",
+            schema: "app",
+            table: "reviews",
+            check: { name: "c", expression: "rating > 0 -- positive" },
+        }).text;
+        expect(sql).toBe(
+            'ALTER TABLE "app"."reviews" ADD CONSTRAINT "c" CHECK (rating > 0 -- positive\n);',
+        );
+    });
+
     test("addCheckConstraint", () => {
         const sql = operationToSql({
             type: "addCheckConstraint",
