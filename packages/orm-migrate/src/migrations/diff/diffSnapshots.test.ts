@@ -1324,6 +1324,22 @@ describe("diffSnapshots", () => {
             ).toEqual(["dropIndex", "dropColumn", "createIndex"]);
         });
 
+        test("drops an index before the extension its operator class is from", () => {
+            const index = makeIndex({
+                name: "posts_title_idx",
+                method: "gin",
+                columns: [indexColumn("title", { opclass: "gin_trgm_ops" })],
+            });
+            const current = {
+                ...withIndexes([index]),
+                extensions: [{ name: "pg_trgm", schema: "app" }],
+            };
+
+            expect(
+                diffSnapshots(current, withIndexes([])).map((o) => o.type),
+            ).toEqual(["dropIndex", "dropExtension"]);
+        });
+
         test("rebuilds an invalid index", () => {
             const index = makeIndex({ name: "posts_title_idx" });
             expect(

@@ -25,8 +25,9 @@ export const diffSnapshots = (
     // 1. Schemas
     ops.push(...diffSchemas(current.schemas, desired.schemas));
 
-    // 2. Extensions
-    ops.push(...diffExtensions(current.extensions, desired.extensions));
+    // 2. New extensions
+    const extensionOps = diffExtensions(current.extensions, desired.extensions);
+    ops.push(...extensionOps.filter((op) => op.type !== "dropExtension"));
 
     // Build lookup maps for tables
     const currentTables = new Map(
@@ -76,7 +77,10 @@ export const diffSnapshots = (
         }
     }
 
-    // 6. Drop schemas (only schemas that no longer have any tables)
+    // 6. Dropped extensions, once no index or column depends on them
+    ops.push(...extensionOps.filter((op) => op.type === "dropExtension"));
+
+    // 7. Drop schemas (only schemas that no longer have any tables)
     // Schemas are dropped last
     for (const schema of current.schemas) {
         if (!desired.schemas.includes(schema)) {
