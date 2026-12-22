@@ -155,6 +155,11 @@ describe("canonicalType", () => {
         expect(performance.now() - start).toBeLessThan(500);
     });
 
+    test("leaves types named after object properties alone", () => {
+        expect(canonicalType("constructor")).toBe("constructor");
+        expect(canonicalType("__proto__")).toBe("__proto__");
+    });
+
     test("leaves distinct types distinct", () => {
         expect(canonicalType("timestamptz")).not.toBe(
             canonicalType("timestamp"),

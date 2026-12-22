@@ -9,29 +9,30 @@
  * generated SQL keeps the type as the model wrote it.
  */
 
-const ALIASES: Record<string, string> = {
-    int: "integer",
-    int4: "integer",
-    int2: "smallint",
-    int8: "bigint",
-    float4: "real",
-    float: "double precision",
-    float8: "double precision",
-    bool: "boolean",
-    decimal: "numeric",
-    timestamptz: "timestamp with time zone",
-    timestamp: "timestamp without time zone",
-    timetz: "time with time zone",
-    time: "time without time zone",
-    varchar: "character varying",
-    char: "character",
-    varbit: "bit varying",
-    serial4: "serial",
-    serial2: "smallserial",
-    serial8: "bigserial",
-};
+// A Map, not an object: a custom type can be called "constructor".
+const ALIASES = new Map<string, string>([
+    ["int", "integer"],
+    ["int4", "integer"],
+    ["int2", "smallint"],
+    ["int8", "bigint"],
+    ["float4", "real"],
+    ["float", "double precision"],
+    ["float8", "double precision"],
+    ["bool", "boolean"],
+    ["decimal", "numeric"],
+    ["timestamptz", "timestamp with time zone"],
+    ["timestamp", "timestamp without time zone"],
+    ["timetz", "time with time zone"],
+    ["time", "time without time zone"],
+    ["varchar", "character varying"],
+    ["char", "character"],
+    ["varbit", "bit varying"],
+    ["serial4", "serial"],
+    ["serial2", "smallserial"],
+    ["serial8", "bigserial"],
+]);
 
-const alias = (name: string): string => ALIASES[name.trim()] ?? name.trim();
+const alias = (name: string): string => ALIASES.get(name.trim()) ?? name.trim();
 
 /**
  * Peel trailing `[]` / `[n]` groups off a type. Done with a loop rather

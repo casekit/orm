@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import type { Table } from "#pull.js";
+import { canonicalType } from "./diff/canonicalType.js";
 import { pulledToSnapshot } from "./pulledToSnapshot.js";
 
 const makeColumn = (
@@ -258,6 +259,30 @@ describe("pulledToSnapshot", () => {
             "bpchar",
             "character(1)",
         ]);
+    });
+
+    test("a character array doesn't claim one-character elements", () => {
+        const tables: Table[] = [
+            {
+                schema: "app",
+                name: "items",
+                columns: [
+                    makeColumn({
+                        column: "codes",
+                        type: "ARRAY",
+                        formattedType: "character(5)[]",
+                        elementType: "character",
+                        cardinality: 1,
+                    }),
+                ],
+                primaryKey: null,
+                foreignKeys: [],
+                uniqueConstraints: [],
+            },
+        ];
+
+        const type = pulledToSnapshot(tables).tables[0]!.columns[0]!.type;
+        expect(canonicalType(type)).not.toBe(canonicalType("char[]"));
     });
 
     test("converts foreign keys with actions", () => {
