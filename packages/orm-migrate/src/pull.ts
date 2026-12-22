@@ -9,6 +9,7 @@ import {
 import { type Column, getColumns } from "./pull/getColumns.js";
 import { type ForeignKey, getForeignKeys } from "./pull/getForeignKeys.js";
 import { type PrimaryKey, getPrimaryKeys } from "./pull/getPrimaryKeys.js";
+import { getTables } from "./pull/getTables.js";
 import {
     type UniqueConstraint,
     getUniqueConstraints,
@@ -26,14 +27,21 @@ export type Table = {
 };
 
 export const pull = async (db: Orm, schemas: string[]): Promise<Table[]> => {
-    const [columns, foreignKeys, primaryKeys, uniqueConstraints, checks] =
-        await Promise.all([
-            db.query(getColumns(schemas)),
-            db.query(getForeignKeys(schemas)),
-            db.query(getPrimaryKeys(schemas)),
-            db.query(getUniqueConstraints(schemas)),
-            db.query(getCheckConstraints(schemas)),
-        ]);
+    const [
+        tables,
+        columns,
+        foreignKeys,
+        primaryKeys,
+        uniqueConstraints,
+        checks,
+    ] = await Promise.all([
+        db.query(getTables(schemas)),
+        db.query(getColumns(schemas)),
+        db.query(getForeignKeys(schemas)),
+        db.query(getPrimaryKeys(schemas)),
+        db.query(getUniqueConstraints(schemas)),
+        db.query(getCheckConstraints(schemas)),
+    ]);
 
     const tablesMap = new Map<string, Table>();
 
@@ -53,6 +61,9 @@ export const pull = async (db: Orm, schemas: string[]): Promise<Table[]> => {
         tablesMap.set(key, table);
         return table;
     };
+
+    // Not every table has a column, so list the tables themselves too.
+    for (const { schema, name } of tables) getOrAddTable(schema, name);
 
     for (const column of orderBy(columns, ["ordinalPosition"], ["asc"])) {
         // Normalize the default value using pullDefault
@@ -91,7 +102,6 @@ export const pull = async (db: Orm, schemas: string[]): Promise<Table[]> => {
     }
 
     for (const check of checks) {
-        // A table with a constant check may have no columns.
         getOrAddTable(check.schema, check.table).checks?.push(check);
     }
 

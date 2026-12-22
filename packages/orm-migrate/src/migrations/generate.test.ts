@@ -174,6 +174,24 @@ describe("generate with check constraints", () => {
         expect(await generateAndApply(makeDb())).toBeNull();
     });
 
+    test("drops the last check from a table with no columns", async () => {
+        const withChecks = (
+            checks: { name: string; expression: SQLStatement }[],
+        ) =>
+            orm({
+                schema: checksSchema,
+                models: { review: { fields: {}, checks } },
+            }) as unknown as ReturnType<typeof makeChecksDb>;
+        const check = { name: "review_check", expression: sql`true` };
+
+        await generateAndApply(withChecks([check]));
+        const result = await generateAndApply(withChecks([]));
+        expect(result?.operations.map((op) => op.type)).toEqual([
+            "dropCheckConstraint",
+        ]);
+        expect(await generateAndApply(withChecks([]))).toBeNull();
+    });
+
     test("adds and drops checks on an existing table", async () => {
         await generateAndApply(makeChecksDb([ratingCheck]));
 
