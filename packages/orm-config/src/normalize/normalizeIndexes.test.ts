@@ -184,6 +184,25 @@ describe("normalizeIndexes", () => {
         ).toThrow(/longer than 63 bytes/);
     });
 
+    test("rejects a method or operator class Postgres would truncate", () => {
+        const longest = "a".repeat(63);
+        const tooLong = "a".repeat(64);
+        const withOpclass = (opclass: string) =>
+            normalize([{ fields: [{ field: "title", opclass }] }]);
+
+        expect(() => withOpclass(`${longest}.${longest}`)).not.toThrow();
+        expect(() => withOpclass(tooLong)).toThrow(/longer than 63 bytes/);
+        expect(() => withOpclass(`${tooLong}.ops`)).toThrow(
+            /longer than 63 bytes/,
+        );
+        expect(() =>
+            normalize([{ using: longest, fields: ["title"] }]),
+        ).not.toThrow();
+        expect(() =>
+            normalize([{ using: tooLong, fields: ["title"] }]),
+        ).toThrow(/longer than 63 bytes/);
+    });
+
     test("rejects duplicate names", () => {
         expect(() =>
             normalize([{ fields: ["title"] }, { fields: ["title"] }]),

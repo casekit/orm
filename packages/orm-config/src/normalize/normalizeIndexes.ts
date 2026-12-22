@@ -26,6 +26,9 @@ const OBSOLETE_OPCLASSES = new Set([
     "bigbox_ops",
 ]);
 
+const isTooLong = (identifier: string) =>
+    new TextEncoder().encode(identifier).length > MAX_IDENTIFIER_BYTES;
+
 const normalizeIndexColumn = (
     model: PopulatedModelDefinition,
     method: string,
@@ -48,6 +51,11 @@ const normalizeIndexColumn = (
     if (opclass !== null && !OPCLASS.test(opclass)) {
         throw new Error(
             `Invalid operator class "${opclass}" for field "${definition.field}" in an index on model "${model.name}"`,
+        );
+    }
+    if (opclass?.split(".").some(isTooLong)) {
+        throw new Error(
+            `Operator class "${opclass}" for field "${definition.field}" in an index on model "${model.name}" is longer than ${MAX_IDENTIFIER_BYTES} bytes, so Postgres would truncate it. Use the truncated name.`,
         );
     }
     return {
@@ -79,6 +87,12 @@ export const normalizeIndex = (
     if (!METHOD.test(method)) {
         throw new Error(
             `Invalid index method "${index.using}" in model "${model.name}"`,
+        );
+    }
+
+    if (isTooLong(method)) {
+        throw new Error(
+            `Index method "${index.using}" in model "${model.name}" is longer than ${MAX_IDENTIFIER_BYTES} bytes, so Postgres would truncate it. Use the truncated name.`,
         );
     }
 
@@ -124,7 +138,7 @@ export const normalizeIndex = (
         expression = null;
     }
 
-    if (new TextEncoder().encode(name).length > MAX_IDENTIFIER_BYTES) {
+    if (isTooLong(name)) {
         throw new Error(
             `Index name "${name}" on model "${model.name}" is longer than ${MAX_IDENTIFIER_BYTES} bytes, so Postgres would truncate it. Give the index a shorter name.`,
         );
