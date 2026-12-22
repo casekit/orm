@@ -25,9 +25,9 @@ export const renderModel = async (
         .map((column) => {
             const fieldName = camelCase(column.column);
             const definition = renderFieldDefinition(column, table);
-            return `        ${fieldName}: ${definition}`;
+            return `        ${fieldName}: ${definition},`;
         })
-        .join(",\n");
+        .join("\n");
 
     // Render multi-column primary key
     let primaryKeyDef = "";
@@ -128,7 +128,7 @@ export const renderModel = async (
     const codeWithoutImports = `
 export const ${modelName} = {${schemaDef}${tableDef}
     fields: {
-${fields},
+${fields}
     }${hasAdditionalSections ? "," : ""}${primaryKeyDef}${uniqueConstraintsDef}${foreignKeysDef}${checksDef}${relationsDef}
 } as const satisfies ModelDefinition;
 `;

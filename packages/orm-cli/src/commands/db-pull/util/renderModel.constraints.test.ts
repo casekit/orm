@@ -786,6 +786,23 @@ describe("renderModel - constraints", () => {
         `);
     });
 
+    it("handles a table with a check but no columns", async () => {
+        const table = {
+            ...checkTable([{ name: "reviews_check", expression: "true" }]),
+            columns: [],
+        };
+        const result = await renderModel(table, []);
+
+        expect(result.trim()).toBe(unindent`
+            import { type ModelDefinition, sql } from "@casekit/orm";
+
+            export const reviews = {
+                fields: {},
+                checks: [{ name: "reviews_check", expression: sql\`true\` }],
+            } as const satisfies ModelDefinition;
+        `);
+    });
+
     it("escapes check expressions for a template literal", async () => {
         const expression = "(rating::text !~ '`\\d${x}')";
         const result = await renderModel(
