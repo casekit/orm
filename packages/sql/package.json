@@ -24,7 +24,8 @@
         "vitest": "^5.1.2"
     },
     "exports": {
-        ".": "./build/index.js"
+        ".": "./build/index.js",
+        "./pretty": "./build/pretty.js"
     },
     "files": [
         "/build"

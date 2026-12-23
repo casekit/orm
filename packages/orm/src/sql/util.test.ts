@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import { sql } from "@casekit/sql";
+import { pretty } from "@casekit/sql/pretty";
 import { unindent } from "@casekit/unindent";
 
 import { Column, Join, OrderBy, Table } from "#builders/types.js";
@@ -69,7 +70,7 @@ describe("SQL utility functions", () => {
                 },
             ],
         };
-        expect(joinClause(join).pretty).toBe(
+        expect(pretty(joinClause(join))).toBe(
             'JOIN "public"."users" AS "u" ON "p"."author_id" = "u"."id"',
         );
     });
@@ -92,7 +93,7 @@ describe("SQL utility functions", () => {
                 },
             ],
         };
-        expect(joinClause(join).pretty).toBe(
+        expect(pretty(joinClause(join))).toBe(
             'LEFT JOIN "public"."users" AS "u" ON "p"."author_id" = "u"."id"',
         );
     });
@@ -119,7 +120,7 @@ describe("SQL utility functions", () => {
                 },
             ],
         };
-        expect(joinClause(join).pretty).toBe(unindent`
+        expect(pretty(joinClause(join))).toBe(unindent`
             LEFT JOIN "public"."organizations" AS "o" ON "u"."org_id" = "o"."id"
             AND "u"."org_type" = "o"."type"
         `);
@@ -144,7 +145,7 @@ describe("SQL utility functions", () => {
             ],
             where: sql`"u"."deleted_at" IS NULL`,
         };
-        expect(joinClause(join).pretty).toBe(unindent`
+        expect(pretty(joinClause(join))).toBe(unindent`
                 LEFT JOIN "public"."users" AS "u" ON "p"."author_id" = "u"."id"
                 AND "u"."deleted_at" IS NULL
             `);
@@ -155,7 +156,7 @@ describe("SQL utility functions", () => {
             column: { table: "users", name: "created_at" },
             direction: "ASC",
         };
-        expect(orderByColumn(orderBy).pretty).toBe('"users"."created_at" ASC');
+        expect(pretty(orderByColumn(orderBy))).toBe('"users"."created_at" ASC');
     });
 
     test("orderByColumn should format DESC order correctly", () => {
@@ -163,7 +164,7 @@ describe("SQL utility functions", () => {
             column: { table: "posts", name: "likes" },
             direction: "DESC",
         };
-        expect(orderByColumn(orderBy).pretty).toBe('"posts"."likes" DESC');
+        expect(pretty(orderByColumn(orderBy))).toBe('"posts"."likes" DESC');
     });
 });
 
