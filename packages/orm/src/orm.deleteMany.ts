@@ -6,6 +6,7 @@ import { Connection } from "./connection.js";
 import { deleteToSql } from "./sql/deleteToSql.js";
 import { DeleteParams } from "./types/DeleteParams.js";
 import { Middleware } from "./types/Middleware.js";
+import { logQuery } from "./util/logQuery.js";
 import { rowToObject } from "./util/rowToObject.js";
 
 export const deleteMany = async (
@@ -18,10 +19,7 @@ export const deleteMany = async (
     const builder = buildDelete(config, middleware, modelName, query);
     const statement = deleteToSql(builder);
 
-    config.logger.info("Executing deleteMany", {
-        sql: statement.pretty,
-        values: statement.values,
-    });
+    logQuery(config, "Executing deleteMany", statement);
 
     const tx = await conn.startTransaction();
 

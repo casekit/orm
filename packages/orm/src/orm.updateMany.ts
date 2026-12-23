@@ -6,6 +6,7 @@ import { Connection } from "./connection.js";
 import { updateToSql } from "./sql/updateToSql.js";
 import { Middleware } from "./types/Middleware.js";
 import { UpdateParams } from "./types/UpdateParams.js";
+import { logQuery } from "./util/logQuery.js";
 import { rowToObject } from "./util/rowToObject.js";
 
 export const updateMany = async (
@@ -22,10 +23,7 @@ export const updateMany = async (
     const builder = buildUpdate(config, middleware, modelName, query);
     const statement = updateToSql(builder);
 
-    config.logger.info("Executing updateMany", {
-        sql: statement.pretty,
-        values: statement.values,
-    });
+    logQuery(config, "Executing updateMany", statement);
 
     const tx = await conn.startTransaction();
 
