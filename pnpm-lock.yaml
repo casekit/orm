@@ -230,17 +230,17 @@ importers:
         specifier: ^1.0.5
         version: 1.0.5
       '@inquirer/prompts':
-        specifier: ^10.0.0
-        version: 10.0.0(@types/node@26.6.12)
+        specifier: ^10.0.1
+        version: 10.0.1(@types/node@26.6.12)
       '@inquirer/testing':
-        specifier: ^4.0.1
-        version: 4.0.1(@inquirer/checkbox@7.0.1(@types/node@26.6.12))(@inquirer/confirm@8.0.1(@types/node@26.6.12))(@inquirer/editor@7.0.1(@types/node@26.6.12))(@inquirer/expand@7.0.1(@types/node@26.6.12))(@inquirer/external-editor@5.0.0(@types/node@26.6.12))(@inquirer/input@7.0.1(@types/node@26.6.12))(@inquirer/number@6.0.1(@types/node@26.6.12))(@inquirer/password@7.0.1(@types/node@26.6.12))(@inquirer/prompts@10.0.0(@types/node@26.6.12))(@inquirer/rawlist@7.0.1(@types/node@26.6.12))(@inquirer/search@6.0.1(@types/node@26.6.12))(@inquirer/select@7.0.1(@types/node@26.6.12))(@types/node@26.6.12)(vitest@5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@30.1.3)(vite@8.3.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)))
+        specifier: ^4.0.3
+        version: 4.0.3(@inquirer/checkbox@7.0.1(@types/node@26.6.12))(@inquirer/confirm@8.0.1(@types/node@26.6.12))(@inquirer/editor@7.0.1(@types/node@26.6.12))(@inquirer/expand@7.0.1(@types/node@26.6.12))(@inquirer/external-editor@5.0.0(@types/node@26.6.12))(@inquirer/input@7.0.1(@types/node@26.6.12))(@inquirer/number@6.0.1(@types/node@26.6.12))(@inquirer/password@7.0.1(@types/node@26.6.12))(@inquirer/prompts@10.0.1(@types/node@26.6.12))(@inquirer/rawlist@7.0.1(@types/node@26.6.12))(@inquirer/search@6.0.1(@types/node@26.6.12))(@inquirer/select@7.0.1(@types/node@26.6.12))(@types/node@26.6.12)(vitest@5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@30.1.3)(vite@8.3.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)))
       byline:
         specifier: ^5.0.0
         version: 5.0.0
       camelcase:
-        specifier: ^10.0.0
-        version: 10.0.0
+        specifier: ^10.0.1
+        version: 10.0.1
       dotenv:
         specifier: ^18.0.10
         version: 18.0.10
@@ -440,8 +440,8 @@ importers:
         specifier: workspace:*
         version: link:../toolbox
       camelcase:
-        specifier: ^10.0.0
-        version: 10.0.0
+        specifier: ^10.0.1
+        version: 10.0.1
       es-toolkit:
         specifier: ^1.54.0
         version: 1.54.0
@@ -2308,8 +2308,8 @@ packages:
       '@types/node':
         optional: true
 
-  '@inquirer/prompts@10.0.0':
-    resolution: {integrity: sha512-xDRnrKMgeDqAmbFa/4p/HtD0WuuF0LuKxhIgbtiUslOncCFqfFwKoco4EsNth+Mp3qh099q8MDEFCcNRPkJflg==}
+  '@inquirer/prompts@10.0.1':
+    resolution: {integrity: sha512-6HUQz5lYbS+ZvfXYgU8R4DV5dXQ9Qaez2wxksyJCMj0urIY0Erc0iCWaPZlrHA+e5X+puEzkxHOOKhg2+ntzWQ==}
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
     peerDependencies:
       '@types/node': '>=18'
@@ -2344,8 +2344,8 @@ packages:
       '@types/node':
         optional: true
 
-  '@inquirer/testing@4.0.1':
-    resolution: {integrity: sha512-hYH/TKTlSfw/yAqBRCWnjyN9wg7ks9UN1osaJUAVD/RXaH52UhWm84ECvjn55MeIrAs/qqJl1NNXjjx57XHUUA==}
+  '@inquirer/testing@4.0.3':
+    resolution: {integrity: sha512-UZudFNU3kZJOE8qjlXxAarQTh3ZCtDr36TQP7xUa/W8ZFNc044WwsGQRWLTuEKl9eUdgDcz4Nmdr0FMFDvKzXA==}
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
     peerDependencies:
       '@inquirer/checkbox': '>=1.0.0'
@@ -3911,8 +3911,8 @@ packages:
   camel-case@4.1.2:
     resolution: {integrity: sha512-gxGWBrTT1JuMx6R+o5PTXMmUnhnVzLQ9SNutD4YqKtI6ap897t3tKECYla6gCWEkplXnlNybEkZg9GEGxKFCgw==}
 
-  camelcase@10.0.0:
-    resolution: {integrity: sha512-p1wew5BGDCONz/5R+xHF6ByqXQM2V+5r4e+FdlFUeROawuMPimdDOFLw5k2QSqp1rm5h2QAglToqJyvnsl3ArQ==}
+  camelcase@10.0.1:
+    resolution: {integrity: sha512-r31wxbKfTXB6P6tNU/Pi95jt4w7uNFuL6HdOu8irqMgkFwbTikKMAyM3TNjEU2rTW5pMMSUuD5qFiyy7Ij+mSg==}
     engines: {node: '>=22'}
 
   camelcase@6.3.0:
@@ -5434,8 +5434,8 @@ packages:
     resolution: {integrity: sha512-ozCC6gdQ+glXOQsveKD0YsDy8DSQFjDTz4zyzEHNV5+JP5D62LmfDZ6o1cycFx9ouG940M5dE8C8CTewdj2YWQ==}
     engines: {node: ^12.20.0 || ^14.13.1 || >=16.0.0}
 
-  lru-cache@11.6.3:
-    resolution: {integrity: sha512-bRx0MIfLd1NVOLmgnbTRw81pAj6UkXquFg2M3n6e2f8Bsw2C3Woh0gNMIgYdeZ8pbiPCEGAMBC1iy1FOjVLosg==}
+  lru-cache@11.6.4:
+    resolution: {integrity: sha512-DGhmmNO2DWLt3F78HM4TyqPfT3sFdQMOwqKvDRqdLfBPBnPeyGrXi+haxlZqTEKiyHO0RPNnlJVs5DrqvTAg+w==}
     engines: {node: 20 || >=22}
 
   lru-cache@5.1.1:
@@ -7983,7 +7983,7 @@ snapshots:
       '@csstools/css-color-parser': 4.2.8(@csstools/css-parser-algorithms@4.0.3(@csstools/css-tokenizer@4.0.3))(@csstools/css-tokenizer@4.0.3)
       '@csstools/css-parser-algorithms': 4.0.3(@csstools/css-tokenizer@4.0.3)
       '@csstools/css-tokenizer': 4.0.3
-      lru-cache: 11.6.3
+      lru-cache: 11.6.4
     optional: true
 
   '@asamuzakjp/dom-selector@10.0.10':
@@ -7991,7 +7991,7 @@ snapshots:
       bidi-js: 1.1.0
       css-tree: 3.2.1
       is-potential-custom-element-name: 1.0.1
-      lru-cache: 11.6.3
+      lru-cache: 11.6.4
     optional: true
 
   '@babel/code-frame@7.29.7':
@@ -10579,7 +10579,7 @@ snapshots:
     optionalDependencies:
       '@types/node': 26.6.12
 
-  '@inquirer/prompts@10.0.0(@types/node@26.6.12)':
+  '@inquirer/prompts@10.0.1(@types/node@26.6.12)':
     dependencies:
       '@inquirer/checkbox': 7.0.1(@types/node@26.6.12)
       '@inquirer/confirm': 8.0.1(@types/node@26.6.12)
@@ -10618,7 +10618,7 @@ snapshots:
     optionalDependencies:
       '@types/node': 26.6.12
 
-  '@inquirer/testing@4.0.1(@inquirer/checkbox@7.0.1(@types/node@26.6.12))(@inquirer/confirm@8.0.1(@types/node@26.6.12))(@inquirer/editor@7.0.1(@types/node@26.6.12))(@inquirer/expand@7.0.1(@types/node@26.6.12))(@inquirer/external-editor@5.0.0(@types/node@26.6.12))(@inquirer/input@7.0.1(@types/node@26.6.12))(@inquirer/number@6.0.1(@types/node@26.6.12))(@inquirer/password@7.0.1(@types/node@26.6.12))(@inquirer/prompts@10.0.0(@types/node@26.6.12))(@inquirer/rawlist@7.0.1(@types/node@26.6.12))(@inquirer/search@6.0.1(@types/node@26.6.12))(@inquirer/select@7.0.1(@types/node@26.6.12))(@types/node@26.6.12)(vitest@5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@30.1.3)(vite@8.3.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)))':
+  '@inquirer/testing@4.0.3(@inquirer/checkbox@7.0.1(@types/node@26.6.12))(@inquirer/confirm@8.0.1(@types/node@26.6.12))(@inquirer/editor@7.0.1(@types/node@26.6.12))(@inquirer/expand@7.0.1(@types/node@26.6.12))(@inquirer/external-editor@5.0.0(@types/node@26.6.12))(@inquirer/input@7.0.1(@types/node@26.6.12))(@inquirer/number@6.0.1(@types/node@26.6.12))(@inquirer/password@7.0.1(@types/node@26.6.12))(@inquirer/prompts@10.0.1(@types/node@26.6.12))(@inquirer/rawlist@7.0.1(@types/node@26.6.12))(@inquirer/search@6.0.1(@types/node@26.6.12))(@inquirer/select@7.0.1(@types/node@26.6.12))(@types/node@26.6.12)(vitest@5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@30.1.3)(vite@8.3.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.16)))':
     dependencies:
       '@inquirer/type': 5.1.0(@types/node@26.6.12)
       '@xterm/headless': 6.0.0
@@ -10632,7 +10632,7 @@ snapshots:
       '@inquirer/input': 7.0.1(@types/node@26.6.12)
       '@inquirer/number': 6.0.1(@types/node@26.6.12)
       '@inquirer/password': 7.0.1(@types/node@26.6.12)
-      '@inquirer/prompts': 10.0.0(@types/node@26.6.12)
+      '@inquirer/prompts': 10.0.1(@types/node@26.6.12)
       '@inquirer/rawlist': 7.0.1(@types/node@26.6.12)
       '@inquirer/search': 6.0.1(@types/node@26.6.12)
       '@inquirer/select': 7.0.1(@types/node@26.6.12)
@@ -12232,7 +12232,7 @@ snapshots:
       pascal-case: 3.1.2
       tslib: 2.9.1
 
-  camelcase@10.0.0: {}
+  camelcase@10.0.1: {}
 
   camelcase@6.3.0: {}
 
@@ -13697,7 +13697,7 @@ snapshots:
       decimal.js: 10.6.0
       html-encoding-sniffer: 7.0.0
       is-potential-custom-element-name: 1.0.1
-      lru-cache: 11.6.3
+      lru-cache: 11.6.4
       parse5: 8.1.1
       saxes: 6.0.0
       tough-cookie: 6.1.1
@@ -13848,7 +13848,7 @@ snapshots:
 
   lowercase-keys@3.0.0: {}
 
-  lru-cache@11.6.3:
+  lru-cache@11.6.4:
     optional: true
 
   lru-cache@5.1.1:
