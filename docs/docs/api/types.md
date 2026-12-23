@@ -65,6 +65,7 @@ interface ModelDefinition {
     primaryKey?: string[] | null;
     uniqueConstraints?: UniqueConstraintDefinition[];
     foreignKeys?: ForeignKeyDefinition[];
+    indexes?: IndexDefinition[];
     relations?: RelationDefinitions;
 }
 ```
@@ -402,6 +403,35 @@ interface UniqueConstraintDefinition {
     where?: SQLStatement;
     nullsNotDistinct?: boolean;
 }
+```
+
+### IndexDefinition
+
+A non-unique index, on fields or on an expression.
+
+```typescript
+type IndexDefinition =
+    | {
+          name?: string; // default: <table>_<column>_..._idx
+          fields: IndexFieldDefinition[];
+          using?: string; // "btree" (default), "gin", "gist", "hnsw", ...
+          where?: SQLStatement; // partial index
+      }
+    | {
+          name: string; // required for expression indexes
+          expression: SQLStatement; // the key list, e.g. sql`lower(email)`
+          using?: string;
+          where?: SQLStatement;
+      };
+
+type IndexFieldDefinition =
+    | string
+    | {
+          field: string;
+          order?: "asc" | "desc"; // default "asc"
+          nulls?: "first" | "last"; // default "last" for asc, "first" for desc
+          opclass?: string; // e.g. "gin_trgm_ops", "vector_cosine_ops"
+      };
 ```
 
 ### ForeignKeyDefinition

@@ -67,6 +67,7 @@ describe("operationToSql", () => {
                 ],
                 primaryKey: { name: "users_pkey", columns: ["id"] },
                 foreignKeys: [],
+                indexes: [],
                 uniqueConstraints: [],
             },
         }).text;
@@ -93,6 +94,7 @@ describe("operationToSql", () => {
                 ],
                 primaryKey: { name: null, columns: [] },
                 foreignKeys: [],
+                indexes: [],
                 uniqueConstraints: [],
             },
         }).text;
@@ -287,6 +289,107 @@ describe("operationToSql", () => {
             constraintName: "users_email_key",
         }).text;
         expect(sql).toContain('DROP INDEX IF EXISTS "app"."users_email_key"');
+    });
+
+    test("createIndex with sort orders, null ordering and a predicate", () => {
+        const sql = operationToSql({
+            type: "createIndex",
+            schema: "app",
+            table: "activities",
+            index: {
+                name: "activities_feed",
+                method: "btree",
+                columns: [
+                    {
+                        column: "actor_id",
+                        order: "asc",
+                        nulls: "first",
+                        opclass: null,
+                    },
+                    {
+                        column: "created_at",
+                        order: "desc",
+                        nulls: "first",
+                        opclass: null,
+                    },
+                    {
+                        column: "deleted_at",
+                        order: "desc",
+                        nulls: "last",
+                        opclass: null,
+                    },
+                ],
+                expression: null,
+                where: "deleted_at IS NULL",
+            },
+        }).text;
+        expect(sql).toBe(
+            'CREATE INDEX "activities_feed" ON "app"."activities" USING btree ("actor_id" NULLS FIRST, "created_at" DESC, "deleted_at" DESC NULLS LAST) WHERE (deleted_at IS NULL);',
+        );
+    });
+
+    test("createIndex with an HNSW method and operator class", () => {
+        const sql = operationToSql({
+            type: "createIndex",
+            schema: "app",
+            table: "films",
+            index: {
+                name: "films_embedding_idx",
+                method: "hnsw",
+                columns: [
+                    {
+                        column: "embedding",
+                        order: "asc",
+                        nulls: "last",
+                        opclass: "vector_cosine_ops",
+                    },
+                ],
+                expression: null,
+                where: null,
+            },
+        }).text;
+        expect(sql).toBe(
+            'CREATE INDEX "films_embedding_idx" ON "app"."films" USING hnsw ("embedding" vector_cosine_ops);',
+        );
+    });
+
+    test("createIndex with an expression", () => {
+        const sql = operationToSql({
+            type: "createIndex",
+            schema: "app",
+            table: "films",
+            index: {
+                name: "films_title_trgm",
+                method: "gin",
+                columns: [],
+                expression: "search_title gin_trgm_ops",
+                where: null,
+            },
+        }).text;
+        expect(sql).toBe(
+            'CREATE INDEX "films_title_trgm" ON "app"."films" USING gin (search_title gin_trgm_ops);',
+        );
+    });
+
+    test("dropIndex", () => {
+        const sql = operationToSql({
+            type: "dropIndex",
+            schema: "app",
+            table: "films",
+            indexName: "films_title_idx",
+        }).text;
+        expect(sql).toBe('DROP INDEX IF EXISTS "app"."films_title_idx";');
+    });
+
+    test("renameIndex", () => {
+        const sql = operationToSql({
+            type: "renameIndex",
+            schema: "app",
+            table: "films",
+            oldName: "old_idx",
+            newName: "new_idx",
+        }).text;
+        expect(sql).toBe('ALTER INDEX "app"."old_idx" RENAME TO "new_idx";');
     });
 
     test("alterPrimaryKey", () => {

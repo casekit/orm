@@ -78,6 +78,28 @@ const checkOperation = (op: SchemaDiffOperation): SafetyWarning[] => {
                 },
             ];
 
+        case "createIndex":
+            return [
+                {
+                    level: "cautious",
+                    operation: op,
+                    message: `Creating index "${op.index.name}" on "${op.schema}"."${op.table}" will block writes while the index is built.`,
+                    suggestion:
+                        "For large tables, consider using CREATE INDEX CONCURRENTLY in a non-transactional migration instead.",
+                },
+            ];
+
+        case "dropIndex":
+            return [
+                {
+                    level: "cautious",
+                    operation: op,
+                    message: `Dropping index "${op.indexName}" on "${op.schema}"."${op.table}" will block reads and writes until the migration commits, including while any later indexes are built.`,
+                    suggestion:
+                        "For busy tables, consider using DROP INDEX CONCURRENTLY in a non-transactional migration instead (not supported for partitioned tables).",
+                },
+            ];
+
         default:
             return [];
     }

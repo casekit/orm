@@ -62,6 +62,7 @@ describe("renderModel - basic functionality", () => {
             ],
             foreignKeys: [],
             primaryKey: null,
+            indexes: [],
             uniqueConstraints: [],
         };
 
@@ -104,6 +105,7 @@ describe("renderModel - basic functionality", () => {
             ],
             foreignKeys: [],
             primaryKey: null,
+            indexes: [],
             uniqueConstraints: [],
         };
 
@@ -162,6 +164,7 @@ describe("renderModel - basic functionality", () => {
             ],
             foreignKeys: [],
             primaryKey: null,
+            indexes: [],
             uniqueConstraints: [],
         };
 
