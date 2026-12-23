@@ -9,7 +9,7 @@
         "@casekit/orm-schema": "workspace:*",
         "@casekit/sql": "workspace:*",
         "@casekit/toolbox": "workspace:*",
-        "camelcase": "^10.0.0",
+        "camelcase": "^10.0.1",
         "es-toolkit": "^1.54.0"
     },
     "devDependencies": {
