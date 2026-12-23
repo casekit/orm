@@ -194,6 +194,72 @@ describe("checkSafety", () => {
         expect(warnings[0]!.level).toBe("cautious");
     });
 
+    const createTable = (name: string): SchemaDiffOperation => ({
+        type: "createTable",
+        table: {
+            schema: "app",
+            name,
+            columns: [],
+            primaryKey: { name: null, columns: [] },
+            foreignKeys: [],
+            uniqueConstraints: [],
+        },
+    });
+
+    const postsUserFk: SchemaDiffOperation = {
+        type: "addForeignKey",
+        schema: "app",
+        table: "posts",
+        foreignKey: {
+            name: "fk_posts_user",
+            columns: ["user_id"],
+            referencesSchema: "app",
+            referencesTable: "users",
+            referencesColumns: ["id"],
+            onDelete: null,
+            onUpdate: null,
+        },
+    };
+
+    test("does not flag constraints between tables created in the same migration", () => {
+        const ops: SchemaDiffOperation[] = [
+            createTable("posts"),
+            createTable("users"),
+            {
+                type: "addUniqueConstraint",
+                schema: "app",
+                table: "posts",
+                constraint: { name: "posts_slug_key", columns: ["slug"] },
+            },
+            postsUserFk,
+        ];
+
+        expect(checkSafety(ops)).toEqual([]);
+    });
+
+    test("flags a new table's foreign key to an existing table, which locks it", () => {
+        const ops: SchemaDiffOperation[] = [
+            createTable("posts"),
+            {
+                type: "addUniqueConstraint",
+                schema: "app",
+                table: "posts",
+                constraint: { name: "posts_slug_key", columns: ["slug"] },
+            },
+            postsUserFk,
+            {
+                type: "addUniqueConstraint",
+                schema: "app",
+                table: "users",
+                constraint: { name: "users_email_key", columns: ["email"] },
+            },
+        ];
+
+        const warnings = checkSafety(ops);
+        expect(warnings.map((w) => w.operation)).toEqual([ops[2], ops[3]]);
+        expect(warnings.map((w) => w.level)).toEqual(["cautious", "cautious"]);
+    });
+
     test("collects multiple warnings from multiple operations", () => {
         const ops: SchemaDiffOperation[] = [
             { type: "dropTable", schema: "app", table: "old_table" },

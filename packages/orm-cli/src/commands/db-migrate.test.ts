@@ -92,6 +92,8 @@ describe("db migrate", () => {
               "name" text,
               PRIMARY KEY ("id")
             );
+
+            CREATE UNIQUE INDEX "user_email_ukey" ON "${schema}"."user" ("email");
         `,
         );
     });
