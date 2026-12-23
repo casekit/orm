@@ -14,6 +14,8 @@ export const migrate = {
 };
 
 export { MIGRATIONS_TABLE };
+export { migrationChecksum, readMigrationFiles } from "#migrations/files.js";
+export type { MigrationFile } from "#migrations/files.js";
 export type { Table } from "#pull.js";
 export type {
     Column,
