@@ -2,9 +2,14 @@ import { orderBy } from "es-toolkit";
 
 import { Orm } from "@casekit/orm";
 
+import {
+    type CheckConstraint,
+    getCheckConstraints,
+} from "./pull/getCheckConstraints.js";
 import { type Column, getColumns } from "./pull/getColumns.js";
 import { type ForeignKey, getForeignKeys } from "./pull/getForeignKeys.js";
 import { type PrimaryKey, getPrimaryKeys } from "./pull/getPrimaryKeys.js";
+import { getTablesWithoutColumns } from "./pull/getTablesWithoutColumns.js";
 import {
     type UniqueConstraint,
     getUniqueConstraints,
@@ -18,39 +23,59 @@ export type Table = {
     foreignKeys: ForeignKey[];
     primaryKey: PrimaryKey | null;
     uniqueConstraints: UniqueConstraint[];
+    checks?: CheckConstraint[];
 };
 
 export const pull = async (db: Orm, schemas: string[]): Promise<Table[]> => {
-    const [columns, foreignKeys, primaryKeys, uniqueConstraints] =
-        await Promise.all([
-            db.query(getColumns(schemas)),
-            db.query(getForeignKeys(schemas)),
-            db.query(getPrimaryKeys(schemas)),
-            db.query(getUniqueConstraints(schemas)),
-        ]);
+    const [
+        tablesWithoutColumns,
+        columns,
+        foreignKeys,
+        primaryKeys,
+        uniqueConstraints,
+        checks,
+    ] = await Promise.all([
+        db.query(getTablesWithoutColumns(schemas)),
+        db.query(getColumns(schemas)),
+        db.query(getForeignKeys(schemas)),
+        db.query(getPrimaryKeys(schemas)),
+        db.query(getUniqueConstraints(schemas)),
+        db.query(getCheckConstraints(schemas)),
+    ]);
 
     const tablesMap = new Map<string, Table>();
 
-    for (const column of orderBy(columns, ["ordinalPosition"], ["asc"])) {
-        const key = `${column.schema}.${column.table}`;
-        if (!tablesMap.has(key)) {
-            tablesMap.set(key, {
-                schema: column.schema,
-                name: column.table,
-                columns: [],
-                foreignKeys: [],
-                primaryKey: null,
-                uniqueConstraints: [],
-            });
-        }
+    const getOrAddTable = (schema: string, name: string): Table => {
+        const key = `${schema}.${name}`;
+        const existing = tablesMap.get(key);
+        if (existing) return existing;
+        const table: Table = {
+            schema,
+            name,
+            columns: [],
+            foreignKeys: [],
+            primaryKey: null,
+            uniqueConstraints: [],
+            checks: [],
+        };
+        tablesMap.set(key, table);
+        return table;
+    };
 
+    for (const column of orderBy(columns, ["ordinalPosition"], ["asc"])) {
         // Normalize the default value using pullDefault
         const normalizedColumn = {
             ...column,
             default: pullDefault(column.default),
         };
 
-        tablesMap.get(key)!.columns.push(normalizedColumn);
+        getOrAddTable(column.schema, column.table).columns.push(
+            normalizedColumn,
+        );
+    }
+
+    for (const { schema, name } of tablesWithoutColumns) {
+        getOrAddTable(schema, name);
     }
 
     for (const fk of foreignKeys) {
@@ -75,6 +100,10 @@ export const pull = async (db: Orm, schemas: string[]): Promise<Table[]> => {
         if (table) {
             table.uniqueConstraints.push(uc);
         }
+    }
+
+    for (const check of checks) {
+        tablesMap.get(`${check.schema}.${check.table}`)?.checks?.push(check);
     }
 
     return orderBy(

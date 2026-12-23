@@ -1,5 +1,6 @@
 import { SQLStatement, sql } from "@casekit/sql";
 
+import { checkConstraintSql } from "#checkConstraintSql.js";
 import type { ColumnSnapshot, TableSnapshot } from "../types.js";
 import type { ColumnChanges, SchemaDiffOperation } from "./types.js";
 
@@ -58,6 +59,12 @@ export const operationToSql = (op: SchemaDiffOperation): SQLStatement => {
         case "dropUniqueConstraint":
             return sql`DROP INDEX IF EXISTS ${sql.ident(op.schema)}.${sql.ident(op.constraintName)};`;
 
+        case "addCheckConstraint":
+            return sql`ALTER TABLE ${sql.ident(op.schema)}.${sql.ident(op.table)} ADD ${checkConstraintSql(op.check.name, new SQLStatement(op.check.expression))};`;
+
+        case "dropCheckConstraint":
+            return sql`ALTER TABLE ${sql.ident(op.schema)}.${sql.ident(op.table)} DROP CONSTRAINT ${sql.ident(op.constraintName)};`;
+
         case "renameForeignKey":
             return sql`ALTER TABLE ${sql.ident(op.schema)}.${sql.ident(op.table)} RENAME CONSTRAINT ${sql.ident(op.oldName)} TO ${sql.ident(op.newName)};`;
 
@@ -92,6 +99,13 @@ const createTableSql = (table: TableSnapshot): SQLStatement => {
             ", ",
         )})`;
     }
+
+    // Checks only refer to the table's own columns, so unlike foreign keys
+    // they can go in the CREATE TABLE.
+    (table.checks ?? []).forEach((check, i) => {
+        if (table.columns.length > 0 || i > 0) statement.append`,\n`;
+        statement.append`  ${checkConstraintSql(check.name, new SQLStatement(check.expression))}`;
+    });
 
     statement.append`\n);`;
     return statement;
