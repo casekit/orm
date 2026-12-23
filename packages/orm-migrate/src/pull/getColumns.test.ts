@@ -333,6 +333,47 @@ describe("getColumns", () => {
                 }),
             ],
         ],
+        [
+            "reads the full type with format_type",
+            sql`
+                CREATE EXTENSION IF NOT EXISTS citext;
+                CREATE TYPE "migrate-get-tables-test".mood AS ENUM ('happy', 'sad');
+                CREATE TABLE "migrate-get-tables-test"."full_type_test" (
+                    "handle" citext,
+                    "mood" "migrate-get-tables-test".mood,
+                    "price" numeric(10, 2),
+                    "seen_at" timestamptz(3),
+                    "tags" varchar(20)[],
+                    "flag" bit
+                );
+            `,
+            [
+                expect.objectContaining({
+                    type: "USER-DEFINED",
+                    formattedType: "citext",
+                }),
+                expect.objectContaining({
+                    type: "USER-DEFINED",
+                    formattedType: '"migrate-get-tables-test".mood',
+                }),
+                expect.objectContaining({
+                    type: "numeric",
+                    formattedType: "numeric(10,2)",
+                }),
+                expect.objectContaining({
+                    type: "timestamp with time zone",
+                    formattedType: "timestamp(3) with time zone",
+                }),
+                expect.objectContaining({
+                    type: "ARRAY",
+                    formattedType: "character varying(20)[]",
+                }),
+                expect.objectContaining({
+                    type: "bit",
+                    formattedType: "bit(1)",
+                }),
+            ],
+        ],
     ])("%s", async ([_, query, expected]) => {
         await db.transact(
             async (db) => {

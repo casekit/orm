@@ -11,6 +11,7 @@ describe("renderRelations", () => {
         column,
         ordinalPosition: 1,
         type: "integer",
+        formattedType: "integer",
         default: null,
         nullable,
         udtSchema: "pg_catalog",

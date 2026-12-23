@@ -15,6 +15,7 @@ describe("renderType", () => {
         column: "test_column",
         ordinalPosition: 1,
         type,
+        formattedType: elementType ? `${elementType}[]` : type,
         default: null,
         nullable: false,
         udtSchema: "pg_catalog",
