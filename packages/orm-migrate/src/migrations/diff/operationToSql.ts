@@ -23,7 +23,11 @@ export const operationToSql = (op: SchemaDiffOperation): SQLStatement => {
             return sql`DROP SCHEMA IF EXISTS ${sql.ident(op.schema)};`;
 
         case "createExtension":
-            return sql`CREATE EXTENSION IF NOT EXISTS ${sql.ident(op.name)} SCHEMA ${sql.ident(op.schema)};`;
+            // With no schema, PostgreSQL picks one: the schema in the
+            // extension's control file, otherwise the first on search_path.
+            return op.schema === null
+                ? sql`CREATE EXTENSION IF NOT EXISTS ${sql.ident(op.name)};`
+                : sql`CREATE EXTENSION IF NOT EXISTS ${sql.ident(op.name)} SCHEMA ${sql.ident(op.schema)};`;
 
         case "dropExtension":
             return sql`DROP EXTENSION IF EXISTS ${sql.ident(op.name)};`;

@@ -42,4 +42,15 @@ describe("getExtensions", () => {
         // plpgsql is in public, not in our test schema
         expect(result.rows.find((e) => e.name === "plpgsql")).toBeUndefined();
     });
+
+    test("returns extensions from every schema when none are given", async () => {
+        const result = await client.query<{ name: string; schema: string }>(
+            getExtensions(),
+        );
+
+        expect(result.rows).toContainEqual({
+            name: "plpgsql",
+            schema: "pg_catalog",
+        });
+    });
 });

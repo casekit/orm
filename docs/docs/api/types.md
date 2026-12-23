@@ -45,7 +45,7 @@ interface Config {
         column?: (name: string) => string;
         table?: (name: string) => string;
     };
-    extensions?: readonly string[];
+    extensions?: readonly (string | { name: string; schema?: string })[];
     operators?: OperatorDefinitions;
     logger?: Logger;
 }
