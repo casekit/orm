@@ -12,5 +12,6 @@ export const normalizeField = (
         nullable: field.nullable,
         default: field.default,
         provided: field.provided,
+        generated: field.generated,
     };
 };

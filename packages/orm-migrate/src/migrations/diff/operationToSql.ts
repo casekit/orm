@@ -1,5 +1,6 @@
 import { SQLStatement, sql } from "@casekit/sql";
 
+import { generatedColumnSql } from "#generatedColumnSql.js";
 import type { ColumnSnapshot, TableSnapshot } from "../types.js";
 import type { ColumnChanges, SchemaDiffOperation } from "./types.js";
 
@@ -73,16 +74,8 @@ const createTableSql = (table: TableSnapshot): SQLStatement => {
     const statement = sql`CREATE TABLE ${sql.ident(table.schema)}.${sql.ident(table.name)} (\n`;
 
     table.columns.forEach((col, i) => {
-        statement.append`  ${sql.ident(col.name)} `;
-        statement.push(new SQLStatement(col.type));
-
-        if (!col.nullable) statement.append` NOT NULL`;
-
-        if (col.default !== null) {
-            statement.append` DEFAULT `;
-            statement.push(new SQLStatement(col.default));
-        }
-
+        statement.append`  `;
+        statement.push(columnDefinitionSql(col));
         if (i < table.columns.length - 1) statement.append`,\n`;
     });
 
@@ -102,7 +95,18 @@ const addColumnSql = (
     table: string,
     column: ColumnSnapshot,
 ): SQLStatement => {
-    const statement = sql`ALTER TABLE ${sql.ident(schema)}.${sql.ident(table)} ADD COLUMN ${sql.ident(column.name)} `;
+    const statement = sql`ALTER TABLE ${sql.ident(schema)}.${sql.ident(table)} ADD COLUMN `;
+    statement.push(columnDefinitionSql(column));
+    statement.append`;`;
+    return statement;
+};
+
+/**
+ * A column as it appears in CREATE TABLE or ADD COLUMN: name, type,
+ * NOT NULL, and its default or generation expression.
+ */
+const columnDefinitionSql = (column: ColumnSnapshot): SQLStatement => {
+    const statement = sql`${sql.ident(column.name)} `;
     statement.push(new SQLStatement(column.type));
 
     if (!column.nullable) statement.append` NOT NULL`;
@@ -112,7 +116,15 @@ const addColumnSql = (
         statement.push(new SQLStatement(column.default));
     }
 
-    statement.append`;`;
+    if (column.generated) {
+        statement.push(
+            generatedColumnSql(
+                new SQLStatement(column.generated.expression),
+                column.generated.stored,
+            ),
+        );
+    }
+
     return statement;
 };
 
@@ -123,6 +135,13 @@ const alterColumnSql = (
     changes: ColumnChanges,
 ): SQLStatement => {
     const statements: SQLStatement[] = [];
+
+    // First, so that any other changes apply to the now-plain column.
+    if (changes.generated) {
+        statements.push(
+            sql`ALTER TABLE ${sql.ident(schema)}.${sql.ident(table)} ALTER COLUMN ${sql.ident(column)} DROP EXPRESSION;`,
+        );
+    }
 
     if (changes.type) {
         statements.push(

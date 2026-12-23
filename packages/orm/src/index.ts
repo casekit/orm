@@ -15,6 +15,7 @@ export type {
     Config,
     FieldDefinition,
     ForeignKeyDefinition,
+    GeneratedColumnDefinition,
     ModelDefinition,
     ModelDefinitions,
     ModelType,

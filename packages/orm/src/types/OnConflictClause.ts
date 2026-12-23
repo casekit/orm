@@ -1,6 +1,11 @@
 import { DeepReadonly } from "ts-essentials";
 
-import { FieldName, FieldType, ModelDefinition } from "@casekit/orm-schema";
+import {
+    FieldName,
+    FieldType,
+    ModelDefinition,
+    WritableField,
+} from "@casekit/orm-schema";
 import { SQLStatement } from "@casekit/sql";
 
 /**
@@ -18,7 +23,7 @@ export type ConflictRefs<Model extends ModelDefinition> = {
  * value or to a SQL expression.
  */
 export type UpsertSetValues<Model extends ModelDefinition> = {
-    readonly [K in FieldName<Model>]?:
+    readonly [K in WritableField<Model>]?:
         DeepReadonly<FieldType<Model, K>> | SQLStatement;
 };
 
@@ -47,7 +52,7 @@ export type OnConflictClause<Model extends ModelDefinition> =
           do: "update";
           target: readonly FieldName<Model>[];
           set:
-              | readonly FieldName<Model>[]
+              | readonly WritableField<Model>[]
               | UpsertSetValues<Model>
               | ((refs: ConflictRefs<Model>) => UpsertSetValues<Model>);
           where?: (refs: ConflictRefs<Model>) => SQLStatement;

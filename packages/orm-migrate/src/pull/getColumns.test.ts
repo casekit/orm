@@ -99,6 +99,27 @@ describe("getColumns", () => {
             ],
         ],
         [
+            "handles generated columns",
+            sql`
+                CREATE TABLE "migrate-get-tables-test"."generated_test" (
+                    "title" TEXT NOT NULL,
+                    "search_title" TEXT GENERATED ALWAYS AS (lower(title)) STORED
+                );
+            `,
+            [
+                expect.objectContaining({
+                    column: "title",
+                    default: null,
+                    generated: null,
+                }),
+                expect.objectContaining({
+                    column: "search_title",
+                    default: null,
+                    generated: { expression: "lower(title)", stored: true },
+                }),
+            ],
+        ],
+        [
             "handles boolean columns",
             sql`
                 CREATE TABLE "migrate-get-tables-test"."boolean_test" (

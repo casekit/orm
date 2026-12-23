@@ -1,6 +1,7 @@
 import { SQLStatement, sql } from "@casekit/orm";
 import { NormalizedModelDefinition } from "@casekit/orm-config";
 
+import { generatedColumnSql } from "#generatedColumnSql.js";
 import { arrayToSqlArray } from "#push/arrayToSqlArray.js";
 
 export const createTableSql = (
@@ -33,6 +34,15 @@ export const createTableSql = (
             } else {
                 statement.push(sql.literal(JSON.stringify(field.default)));
             }
+        }
+
+        if (field.generated) {
+            statement.push(
+                generatedColumnSql(
+                    field.generated.expression,
+                    field.generated.stored,
+                ),
+            );
         }
 
         if (i < fields.length - 1) statement.append`,\n`;
