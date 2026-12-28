@@ -12,6 +12,7 @@ import { FindParams } from "./types/FindParams.js";
 import { Middleware } from "./types/Middleware.js";
 import { getIncludedToManySubqueries } from "./util/getIncludedToManySubqueries.js";
 import { getLateralJoinValues } from "./util/getLateralJoinValues.js";
+import { logQuery } from "./util/logQuery.js";
 import { rowToObject } from "./util/rowToObject.js";
 
 export const findMany = async (
@@ -30,10 +31,7 @@ export const findMany = async (
 
     const statement = findToSql(builder);
 
-    config.logger.info("Executing findMany", {
-        sql: statement.pretty,
-        values: statement.values,
-    });
+    logQuery(config, "Executing findMany", statement);
 
     const results = await conn
         .query(statement)

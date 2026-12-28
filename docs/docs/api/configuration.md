@@ -173,7 +173,9 @@ const posts = await db.findMany("post", {
 
 ### logger
 
-Custom logger for query debugging:
+By default the ORM is quiet: warnings and errors go to the console, and
+debug and info messages are dropped. Queries are logged at `debug`, so pass
+a logger that keeps debug to see them:
 
 ```typescript
 const config = {
@@ -195,6 +197,20 @@ import pino from "pino";
 const config = {
     models,
     logger: pino({ level: "debug" }),
+} satisfies Config;
+```
+
+### logQueryValues
+
+Query logs include the SQL but not its bound values, because those are
+usually user data (emails, free text, tokens). Set `logQueryValues` to
+include them while debugging:
+
+```typescript
+const config = {
+    models,
+    logger: pino({ level: "debug" }),
+    logQueryValues: true,
 } satisfies Config;
 ```
 

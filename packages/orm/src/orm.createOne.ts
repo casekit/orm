@@ -7,6 +7,7 @@ import { CreateFailedError } from "./errors.js";
 import { createToSql } from "./sql/createToSql.js";
 import { CreateOneParams } from "./types/CreateOneParams.js";
 import { Middleware } from "./types/Middleware.js";
+import { logQuery } from "./util/logQuery.js";
 import { rowToObject } from "./util/rowToObject.js";
 
 export const createOne = async (
@@ -22,10 +23,7 @@ export const createOne = async (
     });
     const statement = createToSql(builder);
 
-    config.logger.info("Executing createOne", {
-        sql: statement.pretty,
-        values: statement.values,
-    });
+    logQuery(config, "Executing createOne", statement);
 
     const tx = await conn.startTransaction();
     try {
