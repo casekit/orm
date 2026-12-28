@@ -19,6 +19,29 @@ describe("isSafeCast", () => {
         expect(isSafeCast("float8", "double precision")).toBe(true);
     });
 
+    test("array changes are unsafe", () => {
+        expect(isSafeCast("character varying(20)[]", "text")).toBe(false);
+        expect(isSafeCast("varchar(20)[]", "varchar(30)")).toBe(false);
+        expect(isSafeCast("integer[]", "bigint")).toBe(false);
+        expect(isSafeCast("text[]", "text[]")).toBe(true);
+    });
+
+    test("understands format_type's spellings", () => {
+        expect(isSafeCast("character(5)", "char(10)")).toBe(true);
+        expect(isSafeCast("character varying(50)", "varchar(100)")).toBe(true);
+    });
+
+    test("quoted names that differ only by case are different types", () => {
+        expect(isSafeCast('app."Mood"', 'app."mood"')).toBe(false);
+        expect(isSafeCast('app."Mood"', 'APP."Mood"')).toBe(true);
+    });
+
+    test("bpchar -> char is unsafe, because it truncates", () => {
+        expect(isSafeCast("bpchar", "char")).toBe(false);
+        expect(isSafeCast("bpchar", "char(10)")).toBe(false);
+        expect(isSafeCast("char(1)", "char")).toBe(true);
+    });
+
     describe("varchar widening", () => {
         test("varchar(n) -> varchar(m) where m > n is safe", () => {
             expect(isSafeCast("varchar(50)", "varchar(100)")).toBe(true);
@@ -84,9 +107,18 @@ describe("isSafeCast", () => {
     });
 
     describe("numeric precision increase", () => {
-        test("increasing precision and scale is safe", () => {
-            expect(isSafeCast("numeric(5,2)", "numeric(10,4)")).toBe(true);
+        test("increasing precision at the same scale is safe", () => {
+            expect(isSafeCast("numeric(5,2)", "numeric(10,2)")).toBe(true);
             expect(isSafeCast("numeric(5,2)", "numeric(5,2)")).toBe(true);
+            expect(isSafeCast("numeric(5)", "numeric(10,0)")).toBe(true);
+        });
+
+        test("changing the scale is unsafe", () => {
+            // Rewrites the table; numeric(10,4) also has two fewer integer
+            // digits than numeric(10,2).
+            expect(isSafeCast("numeric(10,2)", "numeric(10,4)")).toBe(false);
+            expect(isSafeCast("numeric(5,2)", "numeric(10,4)")).toBe(false);
+            expect(isSafeCast("numeric(10,2)", "numeric(10)")).toBe(false);
         });
 
         test("decreasing precision is unsafe", () => {

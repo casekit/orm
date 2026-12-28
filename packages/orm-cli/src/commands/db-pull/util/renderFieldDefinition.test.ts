@@ -11,6 +11,7 @@ describe("renderFieldDefinition", () => {
         column: "test_column",
         ordinalPosition: 1,
         type: "text",
+        formattedType: overrides.type ?? "text",
         default: null,
         nullable: false,
         udtSchema: "pg_catalog",
