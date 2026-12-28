@@ -1,19 +1,5 @@
-import { createHash } from "crypto";
-import {
-    existsSync,
-    mkdirSync,
-    readFileSync,
-    readdirSync,
-    writeFileSync,
-} from "fs";
+import { mkdirSync, writeFileSync } from "fs";
 import { join } from "path";
-
-export interface MigrationFile {
-    name: string;
-    path: string;
-    sql: string;
-    checksum: string;
-}
 
 /**
  * Generate a timestamped migration filename.
@@ -32,37 +18,6 @@ export const generateMigrationFilename = (description: string): string => {
         .replace(/^-|-$/g, "");
 
     return `${timestamp}-${slug}.sql`;
-};
-
-/**
- * Compute a SHA-256 checksum of content.
- */
-export const checksum = (content: string): string => {
-    return createHash("sha256").update(content).digest("hex");
-};
-
-/**
- * Read all migration SQL files from a directory, sorted by filename.
- */
-export const readMigrationFiles = (migrationsPath: string): MigrationFile[] => {
-    if (!existsSync(migrationsPath)) {
-        return [];
-    }
-
-    const files = readdirSync(migrationsPath)
-        .filter((f) => f.endsWith(".sql"))
-        .sort();
-
-    return files.map((file) => {
-        const filePath = join(migrationsPath, file);
-        const content = readFileSync(filePath, "utf-8");
-        return {
-            name: file.replace(/\.sql$/, ""),
-            path: filePath,
-            sql: content,
-            checksum: checksum(content),
-        };
-    });
 };
 
 /**

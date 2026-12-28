@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import yargs from "yargs";
 
 import { orm, sql } from "@casekit/orm";
+import { readMigrationFiles } from "@casekit/orm-migrate";
 import { unindent } from "@casekit/unindent";
 
 import { globalOptions } from "#options.js";
@@ -152,6 +153,15 @@ describe("db migrate", () => {
         `);
         expect(migrationRecord.rows.length).toBe(1);
         expect(migrationRecord.rows[0].name).toMatch(/^\d{14}-create-users$/);
+
+        // The checksum the CLI records is the one orm-migrate exports, so
+        // apps that run migrations themselves agree with the CLI.
+        expect(migrationRecord.rows).toEqual(
+            readMigrationFiles(migrationsPath).map((m) => ({
+                name: m.name,
+                checksum: m.checksum,
+            })),
+        );
     });
 
     test("returns no changes when schema is in sync", async () => {

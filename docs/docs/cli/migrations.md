@@ -189,6 +189,24 @@ CREATE TABLE public._orm_migrations (
 
 Migration file checksums are stored when applied. If a migration file is modified after being applied, the next `db migrate` will fail with a checksum mismatch error. This prevents accidentally running modified migrations.
 
+## Running migrations from code
+
+To run the same migrations from your own code (a test setup, a deploy script, an app that migrates on start), read them with `readMigrationFiles` and pass them to `migrate.run`. It's what `orm db migrate` uses, so names and checksums match migrations the CLI applied.
+
+```typescript
+import { migrate, readMigrationFiles } from "@casekit/orm-migrate";
+
+await db.connect();
+try {
+    const result = await migrate.run(db, readMigrationFiles("./migrations"));
+    console.log(result.applied);
+} finally {
+    await db.close();
+}
+```
+
+`readMigrationFiles` reads the directory with Node's `fs`. If you load migration SQL another way (bundled as strings, for example), build the `{ name, sql, checksum }` objects yourself and use `migrationChecksum(sql)` for the checksum.
+
 ## Workflow
 
 ### Typical Development Workflow

@@ -1,8 +1,7 @@
-import { migrate } from "@casekit/orm-migrate";
+import { migrate, readMigrationFiles } from "@casekit/orm-migrate";
 
 import { Handler } from "#types.js";
 import { loadConfig } from "#util/loadConfig.js";
-import { readMigrationFiles } from "#util/migrations.js";
 import { builder } from "./options.js";
 
 export const handler: Handler<typeof builder> = async (opts) => {
