@@ -31,7 +31,7 @@ export const findMany = async (
     const statement = findToSql(builder);
 
     config.logger.info("Executing findMany", {
-        sql: statement.pretty,
+        sql: statement.text,
         values: statement.values,
     });
 

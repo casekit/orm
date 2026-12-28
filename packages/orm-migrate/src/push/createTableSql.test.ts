@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { FieldDefinition, orm, sql } from "@casekit/orm";
 import { normalizeConfig } from "@casekit/orm-config";
 import { config } from "@casekit/orm-fixtures";
+import { pretty } from "@casekit/sql/pretty";
 import { unindent } from "@casekit/unindent";
 
 import { createTableSql } from "./createTableSql.js";
@@ -109,7 +110,7 @@ describe("createTableSql", () => {
         });
 
         const statement = createTableSql(config.models["foo"]!);
-        expect(statement.pretty).toEqual(expected);
+        expect(pretty(statement)).toEqual(expected);
         await db.transact(
             async (db) => {
                 await expect(db.query(statement)).resolves.not.toThrow();

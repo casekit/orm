@@ -24,7 +24,7 @@ export const updateOne = async (
     const statement = updateToSql(builder);
 
     config.logger.info("Executing updateOne", {
-        sql: statement.pretty,
+        sql: statement.text,
         values: statement.values,
     });
 

@@ -24,7 +24,7 @@ export const count = async (
     const statement = countToSql(builder);
 
     config.logger.info("Executing count", {
-        sql: statement.pretty,
+        sql: statement.text,
         values: statement.values,
     });
 

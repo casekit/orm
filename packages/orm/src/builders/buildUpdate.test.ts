@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import { SQLStatement, sql } from "@casekit/sql";
+import { pretty } from "@casekit/sql/pretty";
 import { unindent } from "@casekit/unindent";
 
 import { $like } from "#operators.js";
@@ -155,7 +156,7 @@ describe("buildUpdate", () => {
             where: expect.any(SQLStatement),
             returning: [],
         });
-        expect(result.where?.pretty).toEqual(unindent`
+        expect(pretty(result.where!)).toEqual(unindent`
             "a"."id" = $1
             AND "a"."name" = $2
             AND "a"."email" LIKE $3

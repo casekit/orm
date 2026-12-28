@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
 import { orm, sql } from "@casekit/orm";
 import { NormalizedUniqueConstraintDefinition } from "@casekit/orm-config";
+import { pretty } from "@casekit/sql/pretty";
 import { unindent } from "@casekit/unindent";
 
 import { createUniqueConstraintSql } from "./createUniqueConstraintSql.js";
@@ -104,7 +105,7 @@ describe("createUniqueConstraintSql", () => {
     ])("%s", async ([_, constraint, expected]) => {
         const statement = createUniqueConstraintSql(foo, constraint);
 
-        expect(statement.pretty).toEqual(expected);
+        expect(pretty(statement)).toEqual(expected);
 
         await db.transact(
             async (db) => {

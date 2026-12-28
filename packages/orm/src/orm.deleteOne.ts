@@ -20,7 +20,7 @@ export const deleteOne = async (
     const statement = deleteToSql(builder);
 
     config.logger.info("Executing deleteOne", {
-        sql: statement.pretty,
+        sql: statement.text,
         values: statement.values,
     });
 
