@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import type { Table } from "#pull.js";
+import { canonicalType } from "./diff/canonicalType.js";
 import { pulledToSnapshot } from "./pulledToSnapshot.js";
 
 const makeColumn = (
@@ -156,6 +157,55 @@ describe("pulledToSnapshot", () => {
 
         const snapshot = pulledToSnapshot(tables);
         expect(snapshot.tables[0]!.columns[0]!.type).toBe("varchar(50)");
+    });
+
+    test("an unsized character column is bpchar, not char(1)", () => {
+        const tables: Table[] = [
+            {
+                schema: "app",
+                name: "items",
+                columns: [
+                    makeColumn({
+                        column: "code",
+                        type: "character",
+                        size: null,
+                    }),
+                    makeColumn({ column: "flag", type: "character", size: 1 }),
+                ],
+                primaryKey: null,
+                foreignKeys: [],
+                uniqueConstraints: [],
+            },
+        ];
+
+        const snapshot = pulledToSnapshot(tables);
+        expect(snapshot.tables[0]!.columns.map((c) => c.type)).toEqual([
+            "bpchar",
+            "char(1)",
+        ]);
+    });
+
+    test("a character array doesn't claim one-character elements", () => {
+        const tables: Table[] = [
+            {
+                schema: "app",
+                name: "items",
+                columns: [
+                    makeColumn({
+                        column: "codes",
+                        type: "ARRAY",
+                        elementType: "character",
+                        cardinality: 1,
+                    }),
+                ],
+                primaryKey: null,
+                foreignKeys: [],
+                uniqueConstraints: [],
+            },
+        ];
+
+        const type = pulledToSnapshot(tables).tables[0]!.columns[0]!.type;
+        expect(canonicalType(type)).not.toBe(canonicalType("char[]"));
     });
 
     test("converts foreign keys with actions", () => {

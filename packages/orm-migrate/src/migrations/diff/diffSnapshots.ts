@@ -6,6 +6,7 @@ import type {
     TableSnapshot,
     UniqueConstraintSnapshot,
 } from "../types.js";
+import { canonicalType } from "./canonicalType.js";
 import type { ColumnChanges, SchemaDiffOperation } from "./types.js";
 
 /**
@@ -267,7 +268,7 @@ const diffColumn = (
     const changes: ColumnChanges = {};
     let hasChanges = false;
 
-    if (current.type !== desired.type) {
+    if (canonicalType(current.type) !== canonicalType(desired.type)) {
         changes.type = { from: current.type, to: desired.type };
         hasChanges = true;
     }
