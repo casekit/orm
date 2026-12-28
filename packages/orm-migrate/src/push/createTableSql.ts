@@ -1,6 +1,7 @@
 import { SQLStatement, sql } from "@casekit/orm";
 import { NormalizedModelDefinition } from "@casekit/orm-config";
 
+import { checkConstraintSql } from "#checkConstraintSql.js";
 import { arrayToSqlArray } from "#push/arrayToSqlArray.js";
 
 export const createTableSql = (
@@ -44,6 +45,11 @@ export const createTableSql = (
             ", ",
         )})`;
     }
+
+    model.checks.forEach((check, i) => {
+        if (fields.length > 0 || i > 0) statement.append`,\n`;
+        statement.append`  ${checkConstraintSql(check.name, check.expression)}`;
+    });
 
     statement.append`\n);`;
 

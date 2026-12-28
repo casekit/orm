@@ -2,6 +2,7 @@ export { isPool } from "./isPool.js";
 export { normalizeConfig } from "./normalize/normalizeConfig.js";
 export { normalizeModel } from "./normalize/normalizeModel.js";
 export { normalizeUniqueConstraint } from "./normalize/normalizeUniqueConstraints.js";
+export type { NormalizedCheckConstraintDefinition } from "./types/NormalizedCheckConstraintDefinition.js";
 export type { NormalizedConfig } from "./types/NormalizedConfig.js";
 export type { NormalizedFieldDefinition } from "./types/NormalizedFieldDefinition.js";
 export type { NormalizedForeignKeyDefinition } from "./types/NormalizedForeignKeyDefinition.js";

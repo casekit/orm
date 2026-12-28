@@ -1,4 +1,5 @@
 import type {
+    CheckConstraintSnapshot,
     ColumnSnapshot,
     ForeignKeySnapshot,
     TableSnapshot,
@@ -59,6 +60,18 @@ export type SchemaDiffOperation =
       }
     | {
           type: "dropUniqueConstraint";
+          schema: string;
+          table: string;
+          constraintName: string;
+      }
+    | {
+          type: "addCheckConstraint";
+          schema: string;
+          table: string;
+          check: CheckConstraintSnapshot;
+      }
+    | {
+          type: "dropCheckConstraint";
           schema: string;
           table: string;
           constraintName: string;

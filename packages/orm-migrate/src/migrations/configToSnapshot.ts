@@ -3,6 +3,7 @@ import { SQLStatement } from "@casekit/sql";
 
 import { arrayToSqlArray } from "#push/arrayToSqlArray.js";
 import type {
+    CheckConstraintSnapshot,
     ColumnSnapshot,
     ForeignKeySnapshot,
     SchemaSnapshot,
@@ -92,6 +93,11 @@ export const configToSnapshot = (config: NormalizedConfig): SchemaSnapshot => {
                 where: uc.where ? uc.where.text.trim() : null,
             }));
 
+        const checks: CheckConstraintSnapshot[] = model.checks.map((c) => ({
+            name: c.name,
+            expression: c.expression.text.trim(),
+        }));
+
         return {
             schema: model.schema,
             name: model.table,
@@ -99,6 +105,7 @@ export const configToSnapshot = (config: NormalizedConfig): SchemaSnapshot => {
             primaryKey,
             foreignKeys,
             uniqueConstraints,
+            checks,
         };
     });
 

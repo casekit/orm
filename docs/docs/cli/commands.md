@@ -59,7 +59,7 @@ pnpm orm db push
 This command:
 1. Creates schemas if they don't exist
 2. Creates PostgreSQL extensions
-3. Creates tables with all fields
+3. Creates tables with all fields and check constraints
 4. Creates foreign key constraints
 5. Creates unique constraints
 
@@ -126,6 +126,7 @@ src/db/models/
 - Field definitions with types, nullability, defaults
 - Primary keys (single and composite)
 - Unique constraints
+- Check constraints
 - Foreign key references
 - Relations (inferred from foreign keys)
 

@@ -16,6 +16,7 @@ export const migrate = {
 export { MIGRATIONS_TABLE };
 export type { Table } from "#pull.js";
 export type {
+    CheckConstraint,
     Column,
     ForeignKey,
     PrimaryKey,

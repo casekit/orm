@@ -21,6 +21,7 @@ export interface TableSnapshot {
     primaryKey: PrimaryKeySnapshot;
     foreignKeys: ForeignKeySnapshot[];
     uniqueConstraints: UniqueConstraintSnapshot[];
+    checks?: CheckConstraintSnapshot[];
 }
 
 export interface PrimaryKeySnapshot {
@@ -50,4 +51,14 @@ export interface UniqueConstraintSnapshot {
     columns: string[];
     nullsNotDistinct?: boolean;
     where?: string | null;
+}
+
+/**
+ * Check constraints are matched by name only. On the config side the
+ * expression is the SQL as written; on the database side it's Postgres's
+ * deparsed form, so the two usually differ even when they mean the same.
+ */
+export interface CheckConstraintSnapshot {
+    name: string;
+    expression: string;
 }

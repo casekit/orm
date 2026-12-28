@@ -117,4 +117,83 @@ describe("createTableSql", () => {
             { rollback: true },
         );
     });
+
+    test("runs with a check ending in a line comment", async () => {
+        const config = normalizeConfig({
+            models: {
+                foo: {
+                    fields: { rating: { type: "smallint" } },
+                    checks: [
+                        {
+                            name: "foo_rating_check",
+                            expression: sql`rating > 0 -- positive ratings`,
+                        },
+                    ],
+                },
+            },
+        });
+
+        await db.transact(
+            async (db) => {
+                await db.query(createTableSql(config.models["foo"]!));
+                await expect(
+                    db.query`INSERT INTO "public"."foo" (rating) VALUES (0)`,
+                ).rejects.toThrow(/foo_rating_check/);
+            },
+            { rollback: true },
+        );
+    });
+
+    test("runs for a model with a check but no fields", async () => {
+        const config = normalizeConfig({
+            models: {
+                foo: {
+                    fields: {},
+                    checks: [{ name: "foo_check", expression: sql`TRUE` }],
+                },
+            },
+        });
+
+        await db.transact(
+            async (db) => {
+                await expect(
+                    db.query(createTableSql(config.models["foo"]!)),
+                ).resolves.not.toThrow();
+            },
+            { rollback: true },
+        );
+    });
+
+    test("includes check constraints", async () => {
+        const config = normalizeConfig({
+            models: {
+                foo: {
+                    fields: {
+                        id: { type: "serial", primaryKey: true },
+                        rating: { type: "smallint" },
+                    },
+                    checks: [
+                        {
+                            name: "foo_rating_check",
+                            expression: sql`rating BETWEEN 1 AND 10`,
+                        },
+                    ],
+                },
+            },
+        });
+
+        const statement = createTableSql(config.models["foo"]!);
+        expect(statement.text).toContain(
+            'CONSTRAINT "foo_rating_check" CHECK (rating BETWEEN 1 AND 10)',
+        );
+        await db.transact(
+            async (db) => {
+                await db.query(statement);
+                await expect(
+                    db.query`INSERT INTO "public"."foo" (rating) VALUES (11)`,
+                ).rejects.toThrow(/foo_rating_check/);
+            },
+            { rollback: true },
+        );
+    });
 });

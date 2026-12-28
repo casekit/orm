@@ -933,4 +933,156 @@ describe("diffSnapshots", () => {
             expect(dropTableIdx).toBeLessThan(dropSchemaIdx);
         });
     });
+
+    describe("check constraints", () => {
+        const rating = {
+            name: "rating",
+            type: "smallint",
+            nullable: false,
+            default: null,
+        };
+        const withChecks = (
+            checks: { name: string; expression: string }[],
+            columns = [rating],
+        ): SchemaSnapshot => ({
+            schemas: ["app"],
+            extensions: [],
+            tables: [makeTable({ name: "reviews", columns, checks })],
+        });
+
+        test("adds a check that's only in the config", () => {
+            const check = {
+                name: "reviews_rating_check",
+                expression: "rating BETWEEN 1 AND 10",
+            };
+            const ops = diffSnapshots(withChecks([]), withChecks([check]));
+            expect(ops).toEqual([
+                {
+                    type: "addCheckConstraint",
+                    schema: "app",
+                    table: "reviews",
+                    check,
+                },
+            ]);
+        });
+
+        test("drops a check that's only in the database", () => {
+            const ops = diffSnapshots(
+                withChecks([
+                    {
+                        name: "reviews_rating_check",
+                        expression: "((rating >= 1) AND (rating <= 10))",
+                    },
+                ]),
+                withChecks([]),
+            );
+            expect(ops).toEqual([
+                {
+                    type: "dropCheckConstraint",
+                    schema: "app",
+                    table: "reviews",
+                    constraintName: "reviews_rating_check",
+                },
+            ]);
+        });
+
+        test("matches checks by name, not expression", () => {
+            // Postgres's deparsed form never matches the config's text, so
+            // comparing expressions would see a change on every generate.
+            const ops = diffSnapshots(
+                withChecks([
+                    {
+                        name: "reviews_rating_check",
+                        expression: "((rating >= 1) AND (rating <= 10))",
+                    },
+                ]),
+                withChecks([
+                    {
+                        name: "reviews_rating_check",
+                        expression: "rating BETWEEN 1 AND 10",
+                    },
+                ]),
+            );
+            expect(ops).toEqual([]);
+        });
+
+        test("replaces a renamed check", () => {
+            const ops = diffSnapshots(
+                withChecks([
+                    {
+                        name: "reviews_rating_check",
+                        expression: "((rating >= 1) AND (rating <= 10))",
+                    },
+                ]),
+                withChecks([
+                    {
+                        name: "reviews_rating_check_v2",
+                        expression: "rating BETWEEN 1 AND 5",
+                    },
+                ]),
+            );
+            expect(ops.map((o) => o.type)).toEqual([
+                "dropCheckConstraint",
+                "addCheckConstraint",
+            ]);
+        });
+
+        test("treats a missing checks list as empty", () => {
+            const current = withChecks([]);
+            delete current.tables[0]!.checks;
+            const ops = diffSnapshots(current, withChecks([]));
+            expect(ops).toEqual([]);
+        });
+
+        test("drops checks before columns and adds them after columns", () => {
+            const score = {
+                name: "score",
+                type: "smallint",
+                nullable: false,
+                default: null,
+            };
+            const ops = diffSnapshots(
+                withChecks(
+                    [{ name: "reviews_rating_check", expression: "x" }],
+                    [rating],
+                ),
+                withChecks(
+                    [{ name: "reviews_score_check", expression: "score > 0" }],
+                    [score],
+                ),
+            );
+            expect(ops.map((o) => o.type)).toEqual([
+                "addColumn",
+                "dropCheckConstraint",
+                "dropColumn",
+                "addCheckConstraint",
+            ]);
+        });
+
+        test("drops checks before altering column types", () => {
+            const ops = diffSnapshots(
+                withChecks([
+                    { name: "reviews_rating_check", expression: "rating > 0" },
+                ]),
+                withChecks([], [{ ...rating, type: "text" }]),
+            );
+            expect(ops.map((o) => o.type)).toEqual([
+                "dropCheckConstraint",
+                "alterColumn",
+            ]);
+        });
+
+        test("leaves a new table's checks to createTable", () => {
+            const desired = withChecks([
+                { name: "reviews_rating_check", expression: "rating > 0" },
+            ]);
+            const ops = diffSnapshots(
+                { ...emptySnapshot, schemas: ["app"] },
+                desired,
+            );
+            expect(ops).toEqual([
+                { type: "createTable", table: desired.tables[0] },
+            ]);
+        });
+    });
 });

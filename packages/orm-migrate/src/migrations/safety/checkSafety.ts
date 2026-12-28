@@ -78,6 +78,17 @@ const checkOperation = (op: SchemaDiffOperation): SafetyWarning[] => {
                 },
             ];
 
+        case "addCheckConstraint":
+            return [
+                {
+                    level: "cautious",
+                    operation: op,
+                    message: `Adding check constraint "${op.check.name}" on "${op.schema}"."${op.table}" will validate all existing rows while holding a lock, blocking reads and writes.`,
+                    suggestion:
+                        "For large tables, consider adding the constraint with NOT VALID first, then validating it in a separate step.",
+                },
+            ];
+
         default:
             return [];
     }
