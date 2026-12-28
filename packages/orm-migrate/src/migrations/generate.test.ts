@@ -84,3 +84,57 @@ describe("generate only manages tables that have models", () => {
         ]);
     });
 });
+
+describe("generate leaves extensions the config doesn't list alone", () => {
+    const extSchema = "migrate-generate-extensions-test";
+
+    const makeExtDb = (extensions: string[]) =>
+        orm({
+            schema: extSchema,
+            extensions,
+            models: {
+                thing: { fields: { id: { type: "text", primaryKey: true } } },
+            },
+        });
+
+    const withExtDb = async <T>(
+        extensions: string[],
+        fn: (db: ReturnType<typeof makeExtDb>) => Promise<T>,
+    ) => {
+        const conn = makeExtDb(extensions);
+        await conn.connect();
+        try {
+            return await fn(conn);
+        } finally {
+            await conn.close();
+        }
+    };
+
+    beforeEach(async () => {
+        await withExtDb([], async (db) => {
+            await db.query`DROP SCHEMA IF EXISTS "migrate-generate-extensions-test" CASCADE;`;
+            await db.query`CREATE SCHEMA "migrate-generate-extensions-test";`;
+            // Installed by something other than casekit, e.g. an init script.
+            await db.query`CREATE EXTENSION isn SCHEMA "migrate-generate-extensions-test";`;
+            await db.query`CREATE TABLE "migrate-generate-extensions-test"."thing" (id text PRIMARY KEY);`;
+        });
+    });
+
+    afterEach(async () => {
+        await withExtDb([], async (db) => {
+            await db.query`DROP SCHEMA IF EXISTS "migrate-generate-extensions-test" CASCADE;`;
+        });
+    });
+
+    test("doesn't drop an extension missing from the config", async () => {
+        expect(await withExtDb([], generate)).toBeNull();
+    });
+
+    test("still creates an extension the config lists", async () => {
+        const result = await withExtDb(["isn", "hstore"], generate);
+        expect(result?.sql).toContain(
+            `CREATE EXTENSION IF NOT EXISTS "hstore"`,
+        );
+        expect(result?.sql).not.toContain(`"isn"`);
+    });
+});
