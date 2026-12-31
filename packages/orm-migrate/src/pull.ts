@@ -4,6 +4,7 @@ import { Orm } from "@casekit/orm";
 
 import { type Column, getColumns } from "./pull/getColumns.js";
 import { type ForeignKey, getForeignKeys } from "./pull/getForeignKeys.js";
+import { type Index, getIndexes } from "./pull/getIndexes.js";
 import { type PrimaryKey, getPrimaryKeys } from "./pull/getPrimaryKeys.js";
 import {
     type UniqueConstraint,
@@ -18,15 +19,17 @@ export type Table = {
     foreignKeys: ForeignKey[];
     primaryKey: PrimaryKey | null;
     uniqueConstraints: UniqueConstraint[];
+    indexes: Index[];
 };
 
 export const pull = async (db: Orm, schemas: string[]): Promise<Table[]> => {
-    const [columns, foreignKeys, primaryKeys, uniqueConstraints] =
+    const [columns, foreignKeys, primaryKeys, uniqueConstraints, indexes] =
         await Promise.all([
             db.query(getColumns(schemas)),
             db.query(getForeignKeys(schemas)),
             db.query(getPrimaryKeys(schemas)),
             db.query(getUniqueConstraints(schemas)),
+            db.query(getIndexes(schemas)),
         ]);
 
     const tablesMap = new Map<string, Table>();
@@ -41,6 +44,7 @@ export const pull = async (db: Orm, schemas: string[]): Promise<Table[]> => {
                 foreignKeys: [],
                 primaryKey: null,
                 uniqueConstraints: [],
+                indexes: [],
             });
         }
 
@@ -74,6 +78,14 @@ export const pull = async (db: Orm, schemas: string[]): Promise<Table[]> => {
         const table = tablesMap.get(key);
         if (table) {
             table.uniqueConstraints.push(uc);
+        }
+    }
+
+    for (const index of indexes) {
+        const key = `${index.schema}.${index.table}`;
+        const table = tablesMap.get(key);
+        if (table) {
+            table.indexes.push(index);
         }
     }
 

@@ -1,6 +1,6 @@
 import { SQLStatement, sql } from "@casekit/sql";
 
-import type { ColumnSnapshot, TableSnapshot } from "../types.js";
+import type { ColumnSnapshot, IndexSnapshot, TableSnapshot } from "../types.js";
 import type { ColumnChanges, SchemaDiffOperation } from "./types.js";
 
 /**
@@ -62,6 +62,15 @@ export const operationToSql = (op: SchemaDiffOperation): SQLStatement => {
             return sql`ALTER TABLE ${sql.ident(op.schema)}.${sql.ident(op.table)} RENAME CONSTRAINT ${sql.ident(op.oldName)} TO ${sql.ident(op.newName)};`;
 
         case "renameUniqueConstraint":
+            return sql`ALTER INDEX ${sql.ident(op.schema)}.${sql.ident(op.oldName)} RENAME TO ${sql.ident(op.newName)};`;
+
+        case "createIndex":
+            return createIndexSql(op.schema, op.table, op.index);
+
+        case "dropIndex":
+            return sql`DROP INDEX IF EXISTS ${sql.ident(op.schema)}.${sql.ident(op.indexName)};`;
+
+        case "renameIndex":
             return sql`ALTER INDEX ${sql.ident(op.schema)}.${sql.ident(op.oldName)} RENAME TO ${sql.ident(op.newName)};`;
 
         case "alterPrimaryKey":
@@ -193,6 +202,62 @@ const addUniqueConstraintSql = (
     if (constraint.where) {
         statement.append` WHERE (`;
         statement.push(new SQLStatement(constraint.where));
+        statement.append`)`;
+    }
+
+    statement.append`;`;
+    return statement;
+};
+
+/**
+ * An expression to put in parentheses. It may end in a `--` comment, which
+ * would swallow the closing one, so that goes on its own line if there could
+ * be one.
+ */
+const ddlExpression = (expression: string): SQLStatement =>
+    new SQLStatement(
+        expression.includes("--") ? `${expression}\n` : expression,
+    );
+
+export const createIndexSql = (
+    schema: string,
+    table: string,
+    index: IndexSnapshot,
+): SQLStatement => {
+    const statement = sql`CREATE INDEX ${sql.ident(index.name)} ON ${sql.ident(schema)}.${sql.ident(table)} USING `;
+    statement.push(new SQLStatement(index.method));
+    statement.append` (`;
+
+    if (index.expression !== null) {
+        statement.push(ddlExpression(index.expression));
+    } else {
+        statement.push(
+            sql.join(
+                index.columns.map((col) => {
+                    const key = sql`${sql.ident(col.column)}`;
+                    if (col.opclass) {
+                        key.append` `;
+                        key.push(new SQLStatement(col.opclass));
+                    }
+                    if (col.order === "desc") key.append` DESC`;
+                    const defaultNulls =
+                        col.order === "desc" ? "first" : "last";
+                    if (col.nulls !== defaultNulls) {
+                        if (col.nulls === "first") key.append` NULLS FIRST`;
+                        else key.append` NULLS LAST`;
+                    }
+                    return key;
+                }),
+                ", ",
+            ),
+        );
+    }
+
+    statement.append`)`;
+
+    if (index.where) {
+        statement.append` WHERE (`;
+        statement.push(ddlExpression(index.where));
         statement.append`)`;
     }
 

@@ -480,6 +480,19 @@ PostgreSQL types supported (with array variants using `[]`):
             onUpdate: "CASCADE",
         },
     ],
+
+    // Non-unique indexes. Matched by name in migrations; expression
+    // indexes must be named, and changing an expression or where clause
+    // needs a new name too, since Postgres rewrites them.
+    indexes: [
+        { fields: ["orgId", { field: "createdAt", order: "desc" }] },
+        {
+            using: "gin",
+            fields: [{ field: "title", opclass: "gin_trgm_ops" }],
+            where: sql`deleted_at IS NULL`,
+        },
+        { name: "post_lower_title", expression: sql`lower(title)` },
+    ],
 }
 ```
 

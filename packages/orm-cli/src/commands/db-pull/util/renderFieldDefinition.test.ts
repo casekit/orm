@@ -28,6 +28,7 @@ describe("renderFieldDefinition", () => {
         name: "test",
         columns: [],
         primaryKey: null,
+        indexes: [],
         uniqueConstraints: [],
         foreignKeys: [],
         ...overrides,
@@ -101,6 +102,7 @@ describe("renderFieldDefinition", () => {
     it("marks single-column unique constraints", () => {
         const column = createColumn({ column: "email", type: "text" });
         const table = createTable({
+            indexes: [],
             uniqueConstraints: [
                 {
                     schema: "public",
@@ -121,6 +123,7 @@ describe("renderFieldDefinition", () => {
     it("handles unique constraints with NULLS NOT DISTINCT", () => {
         const column = createColumn({ column: "email", type: "text" });
         const table = createTable({
+            indexes: [],
             uniqueConstraints: [
                 {
                     schema: "public",
@@ -215,6 +218,7 @@ describe("renderFieldDefinition", () => {
             default: "'default@example.com'::text",
         });
         const table = createTable({
+            indexes: [],
             uniqueConstraints: [
                 {
                     schema: "public",

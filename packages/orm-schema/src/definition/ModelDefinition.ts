@@ -1,5 +1,6 @@
 import { FieldDefinition } from "./FieldDefinition.js";
 import { ForeignKeyDefinition } from "./ForeignKeyDefinition.js";
+import { IndexDefinition } from "./IndexDefinition.js";
 import { RelationDefinitions } from "./RelationDefinitions.js";
 import { UniqueConstraintDefinition } from "./UniqueConstraintDefinition.js";
 
@@ -45,6 +46,12 @@ export interface ModelDefinition {
      * you can specify it here or in the column definition.
      */
     foreignKeys?: ForeignKeyDefinition[];
+
+    /**
+     * The table's (non-unique) indexes. Unique indexes are defined with
+     * `uniqueConstraints` or a field's `unique` option instead.
+     */
+    indexes?: IndexDefinition[];
 
     relations?: RelationDefinitions;
 }

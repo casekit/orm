@@ -62,6 +62,7 @@ describe("renderModel - default values", () => {
             ],
             foreignKeys: [],
             primaryKey: null,
+            indexes: [],
             uniqueConstraints: [],
         };
 
@@ -136,6 +137,7 @@ describe("renderModel - default values", () => {
             ],
             foreignKeys: [],
             primaryKey: null,
+            indexes: [],
             uniqueConstraints: [],
         };
 
@@ -210,6 +212,7 @@ describe("renderModel - default values", () => {
             ],
             foreignKeys: [],
             primaryKey: null,
+            indexes: [],
             uniqueConstraints: [],
         };
 
@@ -284,6 +287,7 @@ describe("renderModel - default values", () => {
             ],
             foreignKeys: [],
             primaryKey: null,
+            indexes: [],
             uniqueConstraints: [],
         };
 
@@ -350,6 +354,7 @@ describe("renderModel - default values", () => {
             ],
             foreignKeys: [],
             primaryKey: null,
+            indexes: [],
             uniqueConstraints: [],
         };
 
@@ -446,6 +451,7 @@ describe("renderModel - default values", () => {
             ],
             foreignKeys: [],
             primaryKey: null,
+            indexes: [],
             uniqueConstraints: [],
         };
 
@@ -521,6 +527,7 @@ describe("renderModel - default values", () => {
             ],
             foreignKeys: [],
             primaryKey: null,
+            indexes: [],
             uniqueConstraints: [],
         };
 

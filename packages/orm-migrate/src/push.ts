@@ -1,6 +1,8 @@
 import { Orm } from "@casekit/orm";
 import { toSentence } from "@casekit/toolbox";
 
+import { indexToSnapshot } from "#migrations/configToSnapshot.js";
+import { createIndexSql } from "#migrations/diff/operationToSql.js";
 import { createExtensionsSql } from "#push/createExtensionSql.js";
 import { createForeignKeyConstraintSql } from "#push/createForeignKeyConstraintSql.js";
 import { createSchemaSql } from "#push/createSchemaSql.js";
@@ -47,6 +49,20 @@ export const push = async (db: Orm) => {
                     ` - Creating unique constraint "${constraint.name}" ON "${model.schema}"."${model.table}"`,
                 );
                 await db.query(createUniqueConstraintSql(model, constraint));
+            }
+        }
+        for (const model of Object.values(db.config.models)) {
+            for (const index of model.indexes) {
+                console.log(
+                    ` - Creating index "${index.name}" ON "${model.schema}"."${model.table}"`,
+                );
+                await db.query(
+                    createIndexSql(
+                        model.schema,
+                        model.table,
+                        indexToSnapshot(index),
+                    ),
+                );
             }
         }
     });
