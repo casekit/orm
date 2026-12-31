@@ -10,9 +10,10 @@ export const ExtensionSchema = z.object({
 export type Extension = z.infer<typeof ExtensionSchema>;
 
 /**
- * Get all extensions installed in the specified schemas.
+ * Get the extensions installed in the specified schemas, or, with no
+ * schemas, every extension installed in the database.
  */
-export const getExtensions = (schemas: string[]) =>
+export const getExtensions = (schemas?: string[]) =>
     sql(ExtensionSchema)`
         SELECT
             e.extname AS "name",
@@ -20,8 +21,7 @@ export const getExtensions = (schemas: string[]) =>
         FROM
             pg_extension e
             JOIN pg_namespace n ON e.extnamespace = n.oid
-        WHERE
-            n.nspname IN (${schemas})
+        ${schemas === undefined ? sql`` : sql`WHERE n.nspname IN (${schemas})`}
         ORDER BY
             n.nspname,
             e.extname

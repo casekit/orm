@@ -30,6 +30,15 @@ describe("operationToSql", () => {
         expect(sql).toContain('SCHEMA "public"');
     });
 
+    test("createExtension without a schema lets PostgreSQL choose", () => {
+        const sql = operationToSql({
+            type: "createExtension",
+            name: "uuid-ossp",
+            schema: null,
+        }).text;
+        expect(sql).toEqual('CREATE EXTENSION IF NOT EXISTS "uuid-ossp";');
+    });
+
     test("dropExtension", () => {
         const sql = operationToSql({
             type: "dropExtension",
