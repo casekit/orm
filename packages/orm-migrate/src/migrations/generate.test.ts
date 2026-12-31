@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
 import { orm } from "@casekit/orm";
+import { SQLStatement } from "@casekit/sql";
 
 import { generate } from "./generate.js";
 
@@ -82,5 +83,68 @@ describe("generate only manages tables that have models", () => {
         expect(result?.operations.map((op) => op.type)).toEqual([
             "addForeignKey",
         ]);
+    });
+});
+
+describe("generate creates new tables with their constraints", () => {
+    const newSchema = "migrate-generate-new-tables-test";
+
+    const makeNewTablesDb = () =>
+        orm({
+            schema: newSchema,
+            models: {
+                // book is declared first, so its foreign key to author must
+                // still come after author is created.
+                book: {
+                    fields: {
+                        id: { type: "uuid", primaryKey: true },
+                        isbn: { type: "text", unique: true },
+                        authorId: {
+                            column: "author_id",
+                            type: "uuid",
+                            references: { model: "author", field: "id" },
+                        },
+                    },
+                },
+                author: { fields: { id: { type: "uuid", primaryKey: true } } },
+            },
+        });
+
+    const withNewTablesDb = async <T>(
+        fn: (db: ReturnType<typeof makeNewTablesDb>) => Promise<T>,
+    ) => {
+        const conn = makeNewTablesDb();
+        await conn.connect();
+        try {
+            return await fn(conn);
+        } finally {
+            await conn.close();
+        }
+    };
+
+    beforeEach(async () => {
+        await withNewTablesDb(async (db) => {
+            await db.query`DROP SCHEMA IF EXISTS "migrate-generate-new-tables-test" CASCADE;`;
+        });
+    });
+
+    afterEach(async () => {
+        await withNewTablesDb(async (db) => {
+            await db.query`DROP SCHEMA IF EXISTS "migrate-generate-new-tables-test" CASCADE;`;
+        });
+    });
+
+    test("includes unique constraints and foreign keys, so a second generate finds nothing", async () => {
+        const first = await withNewTablesDb(generate);
+        expect(first?.sql).toContain(`CREATE UNIQUE INDEX "book_isbn_ukey"`);
+        expect(first?.sql).toContain(`FOREIGN KEY ("author_id")`);
+
+        await withNewTablesDb(async (db) => {
+            await db.transact(async (tx) => {
+                await tx.query(new SQLStatement(first!.sql));
+            });
+        });
+
+        expect(await withNewTablesDb(generate)).toBeNull();
     });
 });
