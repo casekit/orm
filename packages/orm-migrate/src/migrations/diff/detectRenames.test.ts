@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vitest";
 
+import type { ColumnSnapshot, SchemaSnapshot } from "../types.js";
 import { applyRenames, detectPotentialRenames } from "./detectRenames.js";
+import { diffSnapshots } from "./diffSnapshots.js";
 import type { SchemaDiffOperation } from "./types.js";
 
 describe("detectPotentialRenames", () => {
@@ -72,6 +74,84 @@ describe("detectPotentialRenames", () => {
             nullable: false,
             default: null,
         });
+    });
+
+    test("does not offer a generated column as a rename target", () => {
+        const ops: SchemaDiffOperation[] = [
+            {
+                type: "dropColumn",
+                schema: "app",
+                table: "films",
+                column: "old_search_title",
+            },
+            {
+                type: "addColumn",
+                schema: "app",
+                table: "films",
+                column: {
+                    name: "search_title",
+                    type: "text",
+                    nullable: true,
+                    default: null,
+                    generated: { expression: "lower(title)", stored: true },
+                },
+            },
+        ];
+        expect(detectPotentialRenames(ops)).toEqual([]);
+    });
+
+    test("does not offer a dropped generated column as a rename source", () => {
+        const column = {
+            name: "old_title",
+            type: "text",
+            nullable: true,
+            default: null,
+        };
+        const snapshot = (col: ColumnSnapshot): SchemaSnapshot => ({
+            schemas: ["app"],
+            extensions: [],
+            tables: [
+                {
+                    schema: "app",
+                    name: "films",
+                    columns: [col],
+                    primaryKey: { name: null, columns: [] },
+                    foreignKeys: [],
+                    uniqueConstraints: [],
+                },
+            ],
+        });
+        const generated = { expression: "lower(title)", stored: true };
+        const desired = snapshot({ ...column, name: "new_title" });
+
+        expect(
+            detectPotentialRenames(
+                diffSnapshots(snapshot({ ...column, generated }), desired),
+            ),
+        ).toEqual([]);
+        expect(
+            detectPotentialRenames(diffSnapshots(snapshot(column), desired)),
+        ).toHaveLength(1);
+    });
+
+    test("does not pair a recreated column with another column", () => {
+        const add = (name: string): SchemaDiffOperation => ({
+            type: "addColumn",
+            schema: "app",
+            table: "films",
+            column: { name, type: "text", nullable: true, default: null },
+        });
+        const drop = (column: string): SchemaDiffOperation => ({
+            type: "dropColumn",
+            schema: "app",
+            table: "films",
+            column,
+        });
+        const ops = [add("new"), drop("both"), add("both")];
+        expect(detectPotentialRenames(ops)).toEqual([]);
+        expect(
+            detectPotentialRenames([drop("both"), add("both"), drop("old")]),
+        ).toEqual([]);
     });
 
     test("does not pair drop and add from different tables", () => {

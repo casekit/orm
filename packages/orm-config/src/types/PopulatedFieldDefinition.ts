@@ -1,5 +1,11 @@
 import { FieldDefinition } from "@casekit/orm-schema";
 
-export type PopulatedFieldDefinition = Required<FieldDefinition> & {
+import { NormalizedGeneratedColumn } from "./NormalizedGeneratedColumn.js";
+
+export type PopulatedFieldDefinition = Omit<
+    Required<FieldDefinition>,
+    "generated"
+> & {
     name: string;
+    generated: NormalizedGeneratedColumn | null;
 };

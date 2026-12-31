@@ -1,6 +1,7 @@
 import type {
     ColumnSnapshot,
     ForeignKeySnapshot,
+    GeneratedColumnSnapshot,
     TableSnapshot,
     UniqueConstraintSnapshot,
 } from "../types.js";
@@ -9,6 +10,15 @@ export interface ColumnChanges {
     type?: { from: string; to: string };
     nullable?: { from: boolean; to: boolean };
     default?: { from: string | null; to: string | null };
+    /**
+     * Only ever a stored generated column becoming a plain one, which
+     * Postgres can do in place (DROP EXPRESSION). Any other change to a
+     * column's generation drops the column and adds it again.
+     */
+    generated?: {
+        from: GeneratedColumnSnapshot | null;
+        to: GeneratedColumnSnapshot | null;
+    };
 }
 
 export type SchemaDiffOperation =
@@ -24,7 +34,20 @@ export type SchemaDiffOperation =
           table: string;
           column: ColumnSnapshot;
       }
-    | { type: "dropColumn"; schema: string; table: string; column: string }
+    | {
+          type: "dropColumn";
+          schema: string;
+          table: string;
+          column: string;
+          /** Set if the dropped column is generated. */
+          generated?: true;
+          /**
+           * Set if a later addColumn adds the column back. Used when its
+           * generation expression changes, or it becomes generated, neither
+           * of which Postgres can do in place on every supported version.
+           */
+          recreated?: true;
+      }
     | {
           type: "renameColumn";
           schema: string;

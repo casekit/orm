@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { NormalizedGeneratedColumn } from "./NormalizedGeneratedColumn.js";
+
 export interface NormalizedFieldDefinition {
     name: string;
     column: string;
@@ -8,4 +10,5 @@ export interface NormalizedFieldDefinition {
     nullable: boolean;
     default: unknown;
     provided?: boolean;
+    generated: NormalizedGeneratedColumn | null;
 }

@@ -64,6 +64,14 @@ export const configToSnapshot = (config: NormalizedConfig): SchemaSnapshot => {
             type: field.type,
             nullable: field.nullable,
             default: serialiseDefault(field.default),
+            // Only set for generated columns, so that snapshots of tables
+            // without any stay as they were.
+            ...(field.generated && {
+                generated: {
+                    expression: field.generated.expression.text.trim(),
+                    stored: field.generated.stored,
+                },
+            }),
         }));
 
         const pkColumns = model.primaryKey.map((pk) => pk.column);

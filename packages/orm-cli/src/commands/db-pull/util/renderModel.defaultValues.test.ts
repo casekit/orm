@@ -26,6 +26,7 @@ describe("renderModel - default values", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
                 {
                     schema: "public",
@@ -42,6 +43,7 @@ describe("renderModel - default values", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
                 {
                     schema: "public",
@@ -58,6 +60,7 @@ describe("renderModel - default values", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
             ],
             foreignKeys: [],
@@ -100,6 +103,7 @@ describe("renderModel - default values", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
                 {
                     schema: "public",
@@ -116,6 +120,7 @@ describe("renderModel - default values", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
                 {
                     schema: "public",
@@ -132,6 +137,7 @@ describe("renderModel - default values", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
             ],
             foreignKeys: [],
@@ -174,6 +180,7 @@ describe("renderModel - default values", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
                 {
                     schema: "public",
@@ -190,6 +197,7 @@ describe("renderModel - default values", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
                 {
                     schema: "public",
@@ -206,6 +214,7 @@ describe("renderModel - default values", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
             ],
             foreignKeys: [],
@@ -248,6 +257,7 @@ describe("renderModel - default values", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
                 {
                     schema: "public",
@@ -264,6 +274,7 @@ describe("renderModel - default values", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
                 {
                     schema: "public",
@@ -280,6 +291,7 @@ describe("renderModel - default values", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
             ],
             foreignKeys: [],
@@ -330,6 +342,7 @@ describe("renderModel - default values", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
                 {
                     schema: "public",
@@ -346,6 +359,7 @@ describe("renderModel - default values", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
             ],
             foreignKeys: [],
@@ -394,6 +408,7 @@ describe("renderModel - default values", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
                 {
                     schema: "public",
@@ -410,6 +425,7 @@ describe("renderModel - default values", () => {
                     cardinality: 1,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
                 {
                     schema: "public",
@@ -426,6 +442,7 @@ describe("renderModel - default values", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
                 {
                     schema: "public",
@@ -442,6 +459,7 @@ describe("renderModel - default values", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
             ],
             foreignKeys: [],
@@ -485,6 +503,7 @@ describe("renderModel - default values", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
                 {
                     schema: "public",
@@ -501,6 +520,7 @@ describe("renderModel - default values", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
                 {
                     schema: "public",
@@ -517,6 +537,7 @@ describe("renderModel - default values", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
             ],
             foreignKeys: [],

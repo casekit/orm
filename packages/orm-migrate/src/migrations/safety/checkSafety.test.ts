@@ -221,4 +221,82 @@ describe("checkSafety", () => {
         expect(warnings.filter((w) => w.level === "unsafe")).toHaveLength(3);
         expect(warnings.filter((w) => w.level === "cautious")).toHaveLength(1);
     });
+
+    test("adding a generated column is cautious if it rewrites or scans the table", () => {
+        const add = (
+            generated?: { expression: string; stored: boolean },
+            nullable = true,
+        ) =>
+            checkSafety([
+                {
+                    type: "addColumn",
+                    schema: "app",
+                    table: "films",
+                    column: {
+                        name: "search_title",
+                        type: "text",
+                        nullable,
+                        default: null,
+                        ...(generated && { generated }),
+                    },
+                },
+            ]);
+        const expression = "lower(title)";
+
+        const warnings = add({ expression, stored: true });
+        expect(warnings).toHaveLength(1);
+        expect(warnings[0]!.level).toBe("cautious");
+        expect(warnings[0]!.message).toContain("rewrite the entire table");
+        expect(add({ expression, stored: false })).toEqual([]);
+        expect(add()).toEqual([]);
+
+        const scans = add({ expression, stored: false }, false);
+        expect(scans).toHaveLength(1);
+        expect(scans[0]!.level).toBe("cautious");
+        expect(scans[0]!.message).toContain("scan the entire table");
+    });
+
+    test("recreating a column gives one warning, not another for adding it back", () => {
+        const table = { schema: "app", table: "films" };
+        const add = (name: string): SchemaDiffOperation => ({
+            type: "addColumn",
+            ...table,
+            column: {
+                name,
+                type: "text",
+                nullable: true,
+                default: null,
+                generated: { expression: "upper(title)", stored: true },
+            },
+        });
+        const warnings = checkSafety([
+            {
+                type: "dropColumn",
+                ...table,
+                column: "search_title",
+                generated: true,
+                recreated: true,
+            },
+            add("search_title"),
+            add("other_title"),
+        ]);
+        expect(warnings.map((w) => w.level)).toEqual(["unsafe", "cautious"]);
+        expect(warnings[1]!.message).toContain('"other_title"');
+    });
+
+    test("recreating a column is unsafe", () => {
+        const warnings = checkSafety([
+            {
+                type: "dropColumn",
+                schema: "app",
+                table: "films",
+                column: "search_title",
+                generated: true,
+                recreated: true,
+            },
+        ]);
+        expect(warnings).toHaveLength(1);
+        expect(warnings[0]!.level).toBe("unsafe");
+        expect(warnings[0]!.message).toContain("dropping and re-adding it");
+    });
 });

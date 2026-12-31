@@ -11,12 +11,27 @@ import type { SafetyWarning } from "./types.js";
 export const checkSafety = (ops: SchemaDiffOperation[]): SafetyWarning[] => {
     const warnings: SafetyWarning[] = [];
 
+    // The warning for dropping a recreated column covers adding it back
+    const recreated = new Set<string>();
+
     for (const op of ops) {
+        if (op.type === "dropColumn" && op.recreated) {
+            recreated.add(columnKey(op, op.column));
+        }
+        if (
+            op.type === "addColumn" &&
+            recreated.has(columnKey(op, op.column.name))
+        ) {
+            continue;
+        }
         warnings.push(...checkOperation(op));
     }
 
     return warnings;
 };
+
+const columnKey = (op: { schema: string; table: string }, column: string) =>
+    JSON.stringify([op.schema, op.table, column]);
 
 const checkOperation = (op: SchemaDiffOperation): SafetyWarning[] => {
     switch (op.type) {
@@ -31,7 +46,44 @@ const checkOperation = (op: SchemaDiffOperation): SafetyWarning[] => {
                 },
             ];
 
+        case "addColumn":
+            if (!op.column.generated) return [];
+            if (!op.column.generated.stored) {
+                // A virtual generated column is computed when it's read, so
+                // adding one only looks at the rows to check for nulls
+                if (op.column.nullable) return [];
+                return [
+                    {
+                        level: "cautious",
+                        operation: op,
+                        message: `Adding NOT NULL virtual generated column "${op.column.name}" to "${op.schema}"."${op.table}" will scan the entire table while holding a lock, blocking reads and writes.`,
+                        suggestion:
+                            "For large tables, consider making the column nullable, which needs no scan.",
+                    },
+                ];
+            }
+            return [
+                {
+                    level: "cautious",
+                    operation: op,
+                    message: `Adding stored generated column "${op.column.name}" to "${op.schema}"."${op.table}" will rewrite the entire table, blocking reads and writes.`,
+                    suggestion:
+                        "For large tables, consider a virtual generated column (PostgreSQL 18+), or a plain column that a trigger keeps up to date and that you backfill in batches.",
+                },
+            ];
+
         case "dropColumn":
+            if (op.recreated) {
+                return [
+                    {
+                        level: "unsafe",
+                        operation: op,
+                        message: `Changing how column "${op.column}" in "${op.schema}"."${op.table}" is generated means dropping and re-adding it. This rewrites the table while holding a lock, and drops every index and constraint on the column: casekit adds back the ones it manages, but not any others.`,
+                        suggestion:
+                            "On PostgreSQL 17+, for a stored column whose expression changed, you can instead hand-edit the migration to ALTER COLUMN ... SET EXPRESSION AS (...), which keeps the column's indexes and constraints. Either way, recreate any hand-written indexes on the column.",
+                    },
+                ];
+            }
             return [
                 {
                     level: "unsafe",

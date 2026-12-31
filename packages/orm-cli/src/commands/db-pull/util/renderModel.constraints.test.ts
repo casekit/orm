@@ -26,6 +26,7 @@ describe("renderModel - constraints", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
                 {
                     schema: "public",
@@ -42,6 +43,7 @@ describe("renderModel - constraints", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
             ],
             foreignKeys: [],
@@ -88,6 +90,7 @@ describe("renderModel - constraints", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
                 {
                     schema: "public",
@@ -104,6 +107,7 @@ describe("renderModel - constraints", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
                 {
                     schema: "public",
@@ -120,6 +124,7 @@ describe("renderModel - constraints", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
             ],
             foreignKeys: [],
@@ -169,6 +174,7 @@ describe("renderModel - constraints", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
                 {
                     schema: "public",
@@ -185,6 +191,7 @@ describe("renderModel - constraints", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
             ],
             foreignKeys: [],
@@ -236,6 +243,7 @@ describe("renderModel - constraints", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
                 {
                     schema: "public",
@@ -252,6 +260,7 @@ describe("renderModel - constraints", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
             ],
             foreignKeys: [],
@@ -307,6 +316,7 @@ describe("renderModel - constraints", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
                 {
                     schema: "public",
@@ -323,6 +333,7 @@ describe("renderModel - constraints", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
                 {
                     schema: "public",
@@ -339,6 +350,7 @@ describe("renderModel - constraints", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
             ],
             foreignKeys: [],
@@ -392,6 +404,7 @@ describe("renderModel - constraints", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
                 {
                     schema: "public",
@@ -408,6 +421,7 @@ describe("renderModel - constraints", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
                 {
                     schema: "public",
@@ -424,6 +438,7 @@ describe("renderModel - constraints", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
             ],
             foreignKeys: [],
@@ -479,6 +494,7 @@ describe("renderModel - constraints", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
                 {
                     schema: "public",
@@ -495,6 +511,7 @@ describe("renderModel - constraints", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
             ],
             foreignKeys: [
@@ -560,6 +577,7 @@ describe("renderModel - constraints", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
                 {
                     schema: "public",
@@ -576,6 +594,7 @@ describe("renderModel - constraints", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
             ],
             foreignKeys: [
@@ -643,6 +662,7 @@ describe("renderModel - constraints", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
                 {
                     schema: "public",
@@ -659,6 +679,7 @@ describe("renderModel - constraints", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
                 {
                     schema: "public",
@@ -675,6 +696,7 @@ describe("renderModel - constraints", () => {
                     cardinality: 0,
                     size: null,
                     isSerial: false,
+                    generated: null,
                 },
             ],
             foreignKeys: [
