@@ -44,11 +44,9 @@ export const renderModel = async (
         const constraints = multiColumnUniqueConstraints.map((uc) => {
             const match = /\(([^)]+)\)/.exec(uc.definition);
             const columns = match?.[1]
-                ? match[1].split(",").map((c: string) => c.trim())
+                ? match[1].split(",").map((c) => c.trim())
                 : [];
-            const fields = columns
-                .map((c: string) => `"${camelCase(c)}"`)
-                .join(", ");
+            const fields = columns.map((c) => `"${camelCase(c)}"`).join(", ");
             const hasNullsNotDistinct =
                 uc.definition.includes("NULLS NOT DISTINCT");
 
@@ -70,10 +68,10 @@ export const renderModel = async (
     if (multiColumnForeignKeys.length > 0) {
         const constraints = multiColumnForeignKeys.map((fk) => {
             const fields = fk.columnsFrom
-                .map((f: string) => `"${camelCase(f)}"`)
+                .map((f) => `"${camelCase(f)}"`)
                 .join(", ");
             const toFields = fk.columnsTo
-                .map((f: string) => `"${camelCase(f)}"`)
+                .map((f) => `"${camelCase(f)}"`)
                 .join(", ");
 
             return `{\n            fields: [${fields}],\n            references: {\n                model: "${camelCase(fk.tableTo)}",\n                fields: [${toFields}]\n            }\n        }`;

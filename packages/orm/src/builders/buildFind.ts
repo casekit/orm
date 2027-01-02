@@ -10,7 +10,7 @@
  * on the order in which things are done, which is not ideal but is what
  * it is. Refactor and/or add to/change with care.
  */
-import { pickBy, uniq } from "es-toolkit";
+import { uniq } from "es-toolkit";
 import { max, min } from "es-toolkit/compat";
 
 import {
@@ -114,26 +114,31 @@ const collectManyToOneQueries = (
     // both javascript identifiers so would be a real pain
     // to write in code. so i think it's probably fine to
     // not support it.
-    return pickBy(
-        {
-            ...query.include,
-            ...query.orderBy
-                // deal with the fact that an order by column
-                //can be a single value or an array with a direction
-                ?.map((ob) => (typeof ob === "string" ? ob : ob[0]))
-                // get only the order by columns that are on relation tables
-                .filter((ob) => ob.includes("."))
-                // get the relation model name
-                .map((ob) => ob.split(".")[0]!)
-                // check it's not already something we're joining to
-                .filter((f) => !(f in (query.include ?? {})))
-                // if not, add a query to it with an empty select
-                // (ok because we always select the primary key)
-                .reduce((acc, f) => ({ ...acc, [f]: { select: [] } }), {}),
-        },
-        // finally select only N:1 relations as these
-        // are the only kind we join to directly
-        (_query, relation) => model.relations[relation]!.type === "N:1",
+    const relationQueries: Record<
+        string,
+        FindParams<ModelDefinitions, OperatorDefinitions, string>
+    > = {
+        ...query.include,
+        ...query.orderBy
+            // deal with the fact that an order by column
+            //can be a single value or an array with a direction
+            ?.map((ob) => (typeof ob === "string" ? ob : ob[0]))
+            // get only the order by columns that are on relation tables
+            .filter((ob) => ob.includes("."))
+            // get the relation model name
+            .map((ob) => ob.split(".")[0]!)
+            // check it's not already something we're joining to
+            .filter((f) => !(f in (query.include ?? {})))
+            // if not, add a query to it with an empty select
+            // (ok because we always select the primary key)
+            .reduce((acc, f) => ({ ...acc, [f]: { select: [] } }), {}),
+    };
+    // finally select only N:1 relations as these
+    // are the only kind we join to directly
+    return Object.fromEntries(
+        Object.entries(relationQueries).filter(
+            ([relation]) => model.relations[relation]!.type === "N:1",
+        ),
     );
 };
 
