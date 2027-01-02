@@ -30,10 +30,10 @@ export const renderRelations = (
             parts.push(`toField: "${toField}"`);
         } else {
             parts.push(
-                `fromField: [${fk.columnsFrom.map((f: string) => `"${camelCase(f)}"`).join(", ")}]`,
+                `fromField: [${fk.columnsFrom.map((f) => `"${camelCase(f)}"`).join(", ")}]`,
             );
             parts.push(
-                `toField: [${fk.columnsTo.map((f: string) => `"${camelCase(f)}"`).join(", ")}]`,
+                `toField: [${fk.columnsTo.map((f) => `"${camelCase(f)}"`).join(", ")}]`,
             );
         }
 
@@ -70,10 +70,10 @@ export const renderRelations = (
                 parts.push(`toField: "${toField}"`);
             } else {
                 parts.push(
-                    `fromField: [${fk.columnsTo.map((f: string) => `"${camelCase(f)}"`).join(", ")}]`,
+                    `fromField: [${fk.columnsTo.map((f) => `"${camelCase(f)}"`).join(", ")}]`,
                 );
                 parts.push(
-                    `toField: [${fk.columnsFrom.map((f: string) => `"${camelCase(f)}"`).join(", ")}]`,
+                    `toField: [${fk.columnsFrom.map((f) => `"${camelCase(f)}"`).join(", ")}]`,
                 );
             }
 

@@ -79,8 +79,8 @@ export const configToSnapshot = (config: NormalizedConfig): SchemaSnapshot => {
                 referencesSchema: fk.references.schema,
                 referencesTable: fk.references.table,
                 referencesColumns: fk.references.columns,
-                onDelete: fk.onDelete ?? null,
-                onUpdate: fk.onUpdate ?? null,
+                onDelete: fk.onDelete,
+                onUpdate: fk.onUpdate,
             }),
         );
 

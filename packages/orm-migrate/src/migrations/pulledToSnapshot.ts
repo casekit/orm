@@ -39,7 +39,7 @@ export const pulledToSnapshot = (
             name: col.column,
             type: col.isSerial ? serialType(col.type) : columnType(col),
             nullable: col.nullable,
-            default: col.isSerial ? null : (col.default ?? null),
+            default: col.isSerial ? null : col.default,
         }));
 
         const primaryKey = {
@@ -54,8 +54,8 @@ export const pulledToSnapshot = (
                 referencesSchema: fk.schemaTo,
                 referencesTable: fk.tableTo,
                 referencesColumns: fk.columnsTo,
-                onDelete: fk.onDelete ?? null,
-                onUpdate: fk.onUpdate ?? null,
+                onDelete: fk.onDelete,
+                onUpdate: fk.onUpdate,
             }),
         );
 
